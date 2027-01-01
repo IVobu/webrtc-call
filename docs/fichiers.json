@@ -2,7 +2,7 @@
  "version": "36.21.0",
  "files": {
   ".gitattributes": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
-  ".github/workflows/release-exe.yml": "98eb2ba27635fcd03afbfb99ea2eec04dd003656ae84dfc7e656affbbeb6f5ac",
+  ".github/workflows/release-exe.yml": "95acf19d632f06d53ddda5eac101790c5b4e6105a39815301074db9f81644dd1",
   ".gitignore": "892c048720f0f33b4cdaba9cfe17bc7f4cf602a00bceb42b98870e025bff54b2",
   "AGENTS.md": "067569ef4fdc4434e8b650cb279eae60a65017523d0689d7df260075dbfe7d99",
   "CHANGELOG.md": "version",

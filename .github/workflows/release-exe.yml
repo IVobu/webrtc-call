@@ -22,4 +22,9 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" "release/Webrtc_Call.exe" --title "Webrtc $env:GITHUB_REF_NAME" --generate-notes
+        run: |
+          if (gh release view "$env:GITHUB_REF_NAME" 2>$null) {
+            gh release upload "$env:GITHUB_REF_NAME" "release/Webrtc_Call.exe" --clobber
+          } else {
+            gh release create "$env:GITHUB_REF_NAME" "release/Webrtc_Call.exe" --title "Webrtc $env:GITHUB_REF_NAME" --generate-notes
+          }
