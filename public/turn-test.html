@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Test TURN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;background:#111;color:#eee}
+button{font:inherit;padding:.5rem 1rem}pre{background:#000;padding:1rem;overflow:auto;white-space:pre-wrap}
+.ok{color:#6f6}.ko{color:#f66}.w{color:#fc6}</style></head><body>
+<h1>Test de ton serveur TURN</h1>
+<p>Teste chaque adresse TURN de <code>turn.json</code> séparément (UDP puis TCP). Un candidat <b>relay</b> = ça marche.</p>
+<button id="go">Lancer le test</button><pre id="out">En attente…</pre>
+<script>
+const out=document.getElementById("out");
+function log(t,c){const s=document.createElement("div");if(c)s.className=c;s.textContent=t;if(out.firstChild&&out.firstChild.nodeType===3)out.textContent="";out.appendChild(s);}
+async function testUrl(server,url){
+  const pc=new RTCPeerConnection({iceServers:[{urls:[url],username:server.username,credential:server.credential}],iceTransportPolicy:"relay"});
+  pc.createDataChannel("t");
+  let relay=0,errors=[];
+  pc.onicecandidate=e=>{if(e.candidate&&e.candidate.type==="relay")relay++;};
+  pc.onicecandidateerror=e=>errors.push((e.errorCode||"?")+" "+(e.errorText||""));
+  const done=new Promise(r=>{pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==="complete")r();};setTimeout(r,10000);});
+  await pc.setLocalDescription(await pc.createOffer());await done;pc.close();
+  return{relay,errors};
+}
+document.getElementById("go").onclick=async()=>{
+  out.textContent="";
+  let cfg;try{cfg=await (await fetch("/ice-config",{cache:"no-store"})).json();}catch(e){return log("Impossible de lire /ice-config : "+e.message,"ko");}
+  const servers=cfg.iceServers.filter(s=>[].concat(s.urls).some(u=>/^turns?:/i.test(u)));
+  if(!servers.length)return log("Aucun serveur TURN dans /ice-config. Lance avec le lanceur « (avec TURN) » et vérifie turn.json.","ko");
+  let anyOk=false;
+  for(const s of servers)for(const u of [].concat(s.urls).filter(u=>/^turns?:/i.test(u))){
+    log("Test de "+u+" …");
+    try{const r=await testUrl(s,u);
+      if(r.relay>0){anyOk=true;log("  OK : "+r.relay+" candidat(s) relay. Identifiants et réseau bons.","ok");}
+      else if(r.errors.some(x=>x.startsWith("401")))log("  ÉCHEC 401 : identifiants refusés par le serveur (compte, quota ou mot de passe).","ko");
+      else log("  ÉCHEC : aucun relay ("+(r.errors.join(" ; ")||"pas de réponse")+"). Réseau/pare-feu qui bloque, ou serveur hors service.","ko");
+    }catch(e){log("  Erreur : "+e.message,"ko");}
+  }
+  log(anyOk?"Verdict : ton TURN fonctionne depuis CE réseau. Fais le même test sur le PC de ton ami.":"Verdict : aucun relais obtenu. Le lanceur « avec TURN » ne pourra pas fonctionner ; l'appli repassera en connexion directe.",anyOk?"ok":"w");
+};
+</script></body></html>

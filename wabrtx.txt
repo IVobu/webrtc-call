@@ -1,0 +1,30 @@
+A la création d'une salle que le périphérique d'entré qui détecte du son soit défini pour quelqu'un qui n'a pas de profil  (posé en V35.20, à essayer)
+
+Je crois quand on load un profil puis on entre dans la salle de suite tout les parametres se mettent pas a jour de suite et on peux join avec la mauvaise couleur ou nom en anonyme  (correctif posé, à essayer)
+
+Alors y'as pas besoin de faire une demande autoriser si ca fait une demande dans le navigateur je veux juste que les deux demandes faites au navigateur de droit dédition du fichier soit faites au moment de retrouver le profil thats it  (posé en V35.20, à essayer)
+
+j'ai l'impression l'option fond vert y est si je relance une nouvelle salle mais je veux pas que l'option soit accessible sur toutes les rooms si je le désactive au lancement dans le launcher  (posé en V35.19, à essayer)
+
+comme le chat ce serai bien que les stream puissent etre mis en fenetré  (posé en V35.18, à essayer)
+
+je crois que sur tel la cam marche pas on doit fix ca on peut en faire une appli ? 
+
+je crois qu'on marche pas sur Mozilla faut se penché sur le pb 
+
+quand je lance en turn j'ai un message d'erreur 700 alors que mon ami avec qui je peux parler que si y'a le turn communique bien avec moi donc faut comprendre ca
+
+
+je vais commencer a partager le zip du site pour que les gens puissent créer leur site est ce que je pourrais envoyer des updates a eux via des majs faites ici ?  (posé en V35.20, à essayer)
+
+peut etre que ca tire du git au lancement et dl ce qu'il faut et maj ce qu'il faut ? (posé en V35.20, à essayer)
+
+ce serai bien de donner plus de possibilité pour les filtres micro anti bruit etc on devrai analyser ce que fait discord pour enlevé les bruits clavier manette bruit de bouche etc mettre des compresseurs expandeur etc (V35.19 : compresseur + expandeur ; reste anti-bruit type Discord/RNNoise) (posé en V35.20, à essayer)
+
+pouvoir créer un whiteboard sur lesquel on peut ctrl v des images de tout type ou gif et dessiné dessus de manière collaboratif (posé en V35.20, à essayer)
+
+que le truc porte du bruit soit moins brutal et coupe moins de manière net mais un peu plus douce pour que ca semble plus pro  (en partie fait : fermeture plus tardive ; reste le vrai fondu)
+
+Tous les partages fenêtrables comme le PiP, tableau à 15 % par défaut  (posé en V35.31, à essayer)
+
+Autorisations du fichier : OK, validé ; voir docs/AUTORISATIONS-FICHIER.md

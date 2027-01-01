@@ -1,0 +1,14 @@
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const assert = require("assert");
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const box = read("public/sandbox.js");
+assert(!/Rectangle|Ovale|"Ligne"/.test(box), "formes retirées");
+["Pinceau", "Sélection", "Texte", "Lier", "Sauver la scène", "Mes images"].forEach((l) => assert(box.includes(`"${l}"`), l));
+const server = read("server.js");
+assert(server.includes("/api/game-state") && server.includes("s.data.pcKey === data.key"), "jeu envoyé au seul PC du lanceur");
+assert(!server.includes('io.emit("game-state"'), "jamais diffusé à tous");
+assert(!read("public/index.html").includes("game-watch.js"), "plus de proposition de partage");
+assert(read("launcher/Launcher.ps1").includes("Update-GameState; Start-Sleep"));
+console.log("v35-40.test.js OK");

@@ -1,0 +1,13 @@
+"use strict";
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
+const overlay = read("public", "overlay.js");
+const client = read("public", "client.js");
+assert.match(overlay, /transports: \["websocket"\]/, "l'overlay distant doit utiliser WebSocket seul (erreur Cloudflare 1015)");
+assert.match(overlay, /socket\.on\("connect_error"/, "l'overlay doit afficher la cause quand le serveur est injoignable");
+assert.match(overlay, /reconnectionDelayMax: 30000/, "les relances de l'overlay doivent être espacées");
+assert.match(client, /socketIsRemote \? io\(\{ transports: \["websocket"\]/, "le client distant doit utiliser WebSocket seul");
+assert.ok(!/^const socket = io\(\);/m.test(client), "le client ne doit plus ouvrir Socket.io en long-polling par défaut derrière le tunnel");
+console.log("v35-8.test.js OK (WebSocket seul derrière le tunnel)");

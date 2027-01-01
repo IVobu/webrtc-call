@@ -1,0 +1,259 @@
+(function (global) {
+  "use strict";
+
+  // Limiteurs réseau (envoi / réception) et CPU (lot LIM, session 7b).
+  //
+  // Limite honnête : un navigateur ne sait PAS plafonner le processeur ni le débit
+  // total d'un onglet. Ce module ne fait donc que de la logique pure : à partir de
+  // mesures (octets, temps d'encodage, retard de la page, images perdues), il décide
+  // de plafonds d'émission (maxBitrate, résolution, images/s) et de plafonds de
+  // qualité demandée aux autres. client.js les applique avec setParameters et
+  // share-quality-request. Rien ici ne touche au DOM ni à WebRTC (testable sous Node).
+
+  // --- Échelle de qualité (même clés que SHARE_QUALITY_PRESETS de client.js) ---
+  const RUNGS = ["1080", "720", "540", "360", "240", "140"]; // du meilleur au plus économe
+  const RUNG_BITRATE = {
+    "1080": 4_500_000,
+    "720": 2_500_000,
+    "540": 1_200_000,
+    "360": 600_000,
+    "240": 350_000,
+    "140": 200_000,
+  };
+
+  // Réglages proposés (kb/s ; 0 = illimité).
+  const NETWORK_CHOICES_KBPS = [0, 500, 1000, 2000, 4000, 8000];
+  const CPU_MODES = ["off", "light", "normal", "strict"];
+
+  // Réserve audio : micro ~50 kb/s par pair, audio de partage ~50 kb/s par pair et par partage.
+  const AUDIO_BPS = 50_000;
+  // En dessous, une vidéo n'est plus exploitable : on ne descend pas plus bas.
+  const MIN_VIDEO_BPS = 60_000;
+
+  function normalizeSettings(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const kbps = (value) => {
+      const n = Number(value);
+      return NETWORK_CHOICES_KBPS.includes(n) ? n : 0;
+    };
+    const cpuMode = CPU_MODES.includes(source.cpuMode) ? source.cpuMode : "off";
+    return {
+      uploadKbps: kbps(source.uploadKbps),
+      downloadKbps: kbps(source.downloadKbps),
+      cpuMode,
+    };
+  }
+
+  function isActive(settings) {
+    const s = normalizeSettings(settings);
+    return s.uploadKbps > 0 || s.downloadKbps > 0 || s.cpuMode !== "off";
+  }
+
+  // Plus haute marche dont le débit tient dans `bps`.
+  function tierForBitrate(bps) {
+    const value = Number(bps);
+    if (!Number.isFinite(value) || value <= 0) return RUNGS[RUNGS.length - 1];
+    for (const rung of RUNGS) {
+      if (RUNG_BITRATE[rung] <= value) return rung;
+    }
+    return RUNGS[RUNGS.length - 1];
+  }
+
+  // « auto » = pas de plafond. Renvoie la qualité la plus basse des deux.
+  function qualityMin(a, b) {
+    const ia = RUNGS.indexOf(String(a));
+    const ib = RUNGS.indexOf(String(b));
+    if (ia < 0 && ib < 0) return "auto";
+    if (ia < 0) return RUNGS[ib];
+    if (ib < 0) return RUNGS[ia];
+    return RUNGS[Math.max(ia, ib)];
+  }
+
+  // « auto » = pas de plafond. Renvoie le nombre d'images/s le plus bas (chaîne).
+  function fpsMin(a, b) {
+    const na = Number(a);
+    const nb = Number(b);
+    const va = Number.isFinite(na) && na > 0;
+    const vb = Number.isFinite(nb) && nb > 0;
+    if (!va && !vb) return "auto";
+    if (!va) return String(nb);
+    if (!vb) return String(na);
+    return String(Math.min(na, nb));
+  }
+
+  // --- Limiteur réseau : envoi ---
+  // Répartit un plafond d'envoi total entre tous les flux vidéo sortants
+  // (chaque partage et la caméra sont envoyés une fois par spectateur : mesh P2P).
+  function uploadPlan({ totalKbps, peerCount, shareCount, cameraActive }) {
+    const total = Number(totalKbps) * 1000;
+    const peers = Math.max(0, Math.floor(Number(peerCount) || 0));
+    if (!(total > 0) || peers === 0) return null;
+    const shares = Math.max(0, Math.floor(Number(shareCount) || 0));
+    const audio = peers * AUDIO_BPS * (1 + shares);
+    const videoSenders = peers * (shares + (cameraActive ? 1 : 0));
+    const available = Math.max(0, total - audio);
+    if (videoSenders === 0) {
+      return { perSenderBps: Math.max(MIN_VIDEO_BPS, Math.floor(available)), tier: tierForBitrate(available), starved: false, videoSenders: 0 };
+    }
+    const raw = Math.floor(available / videoSenders);
+    const perSenderBps = Math.max(MIN_VIDEO_BPS, raw);
+    return { perSenderBps, tier: tierForBitrate(perSenderBps), starved: raw < MIN_VIDEO_BPS, videoSenders };
+  }
+
+  // --- Limiteur CPU : gouverneur adaptatif ---
+  // Niveaux : 0 normal · 1 mode éco · 2 envoi/réception ≤ 540p, 15 i/s · 3 ≤ 360p, 10 i/s.
+  const CPU_LEVELS = [
+    { eco: false, sendTier: null, sendFps: null, receiveTier: null, receiveFps: null },
+    { eco: true, sendTier: null, sendFps: null, receiveTier: null, receiveFps: null },
+    { eco: true, sendTier: "540", sendFps: 15, receiveTier: "540", receiveFps: "15" },
+    { eco: true, sendTier: "360", sendFps: 10, receiveTier: "360", receiveFps: "10" },
+  ];
+  const CPU_MAX_LEVEL = CPU_LEVELS.length - 1;
+
+  // Seuils par mode. loopLagMs : retard de la page ; encodeLoad : secondes d'encodage
+  // par seconde réelle (tous flux sortants) ; droppedRatio : images reçues perdues.
+  const CPU_THRESHOLDS = {
+    light: { loopLagMs: 200, encodeLoad: 1.0, droppedRatio: 0.25 },
+    normal: { loopLagMs: 100, encodeLoad: 0.8, droppedRatio: 0.15 },
+    strict: { loopLagMs: 50, encodeLoad: 0.55, droppedRatio: 0.08 },
+  };
+  const CPU_DEGRADE_AFTER = 2; // échantillons mauvais d'affilée (2 × 2 s)
+  const CPU_RECOVER_AFTER = 8; // échantillons calmes d'affilée (8 × 2 s)
+
+  function cpuActions(level) {
+    return CPU_LEVELS[Math.max(0, Math.min(CPU_MAX_LEVEL, Math.floor(Number(level) || 0)))];
+  }
+
+  function createCpuGovernor(mode) {
+    let currentMode = CPU_MODES.includes(mode) ? mode : "off";
+    let level = 0;
+    let bad = 0;
+    let good = 0;
+
+    function isBad(sample) {
+      const t = CPU_THRESHOLDS[currentMode];
+      if (!t || !sample) return false;
+      if (sample.cpuLimited) return true; // le navigateur lui-même dit que l'encodeur manque de CPU
+      return (
+        Number(sample.loopLagMs) > t.loopLagMs ||
+        Number(sample.encodeLoad) > t.encodeLoad ||
+        Number(sample.droppedRatio) > t.droppedRatio
+      );
+    }
+
+    return {
+      feed(sample) {
+        if (currentMode === "off") return { level: 0, changed: false, bad: false };
+        const before = level;
+        const sampleBad = isBad(sample);
+        if (sampleBad) {
+          bad += 1;
+          good = 0;
+          if (bad >= CPU_DEGRADE_AFTER && level < CPU_MAX_LEVEL) {
+            level += 1;
+            bad = 0;
+          }
+        } else {
+          good += 1;
+          bad = 0;
+          if (good >= CPU_RECOVER_AFTER && level > 0) {
+            level -= 1;
+            good = 0;
+          }
+        }
+        return { level, changed: level !== before, bad: sampleBad };
+      },
+      setMode(next) {
+        currentMode = CPU_MODES.includes(next) ? next : "off";
+        bad = 0;
+        good = 0;
+        if (currentMode === "off") level = 0;
+      },
+      get level() { return level; },
+      get mode() { return currentMode; },
+    };
+  }
+
+  // --- Limiteur réseau : réception ---
+  // On ne peut pas freiner un flux entrant ; on demande aux émetteurs une qualité
+  // plus basse (share-quality-request) tant que le débit reçu dépasse le plafond.
+  // Plafond de qualité par marche : 0 aucun · 1 720p · 2 540p · 3 360p · 4 240p · 5 140p.
+  const DOWNLOAD_CEILINGS = [null, "720", "540", "360", "240", "140"];
+  const DOWNLOAD_DEGRADE_AFTER = 2;
+  const DOWNLOAD_RECOVER_AFTER = 6;
+  const DOWNLOAD_RECOVER_RATIO = 0.6; // on ne remonte qu'en dessous de 60 % du plafond
+
+  function createDownloadGovernor(capKbps) {
+    let cap = Number(capKbps) > 0 ? Number(capKbps) * 1000 : 0;
+    let step = 0;
+    let over = 0;
+    let under = 0;
+
+    return {
+      feed(inboundBps) {
+        if (!(cap > 0)) return { step: 0, ceiling: null, changed: false };
+        const before = step;
+        const rate = Number(inboundBps) || 0;
+        if (rate > cap) {
+          over += 1;
+          under = 0;
+          if (over >= DOWNLOAD_DEGRADE_AFTER && step < DOWNLOAD_CEILINGS.length - 1) {
+            step += 1;
+            over = 0;
+          }
+        } else if (rate < cap * DOWNLOAD_RECOVER_RATIO) {
+          under += 1;
+          over = 0;
+          if (under >= DOWNLOAD_RECOVER_AFTER && step > 0) {
+            step -= 1;
+            under = 0;
+          }
+        } else {
+          over = 0;
+          under = 0;
+        }
+        return { step, ceiling: DOWNLOAD_CEILINGS[step], changed: step !== before };
+      },
+      setCap(next) {
+        cap = Number(next) > 0 ? Number(next) * 1000 : 0;
+        step = 0;
+        over = 0;
+        under = 0;
+      },
+      get step() { return step; },
+      get ceiling() { return DOWNLOAD_CEILINGS[step]; },
+    };
+  }
+
+  // 1 234 567 → « 1,2 Mb/s » ; 640 000 → « 640 kb/s ».
+  function formatBps(bps) {
+    const value = Math.max(0, Number(bps) || 0);
+    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(".", ",")} Mb/s`;
+    return `${Math.round(value / 1000)} kb/s`;
+  }
+
+  const api = {
+    RUNGS,
+    RUNG_BITRATE,
+    NETWORK_CHOICES_KBPS,
+    CPU_MODES,
+    CPU_LEVELS,
+    CPU_THRESHOLDS,
+    DOWNLOAD_CEILINGS,
+    AUDIO_BPS,
+    MIN_VIDEO_BPS,
+    normalizeSettings,
+    isActive,
+    tierForBitrate,
+    qualityMin,
+    fpsMin,
+    uploadPlan,
+    cpuActions,
+    createCpuGovernor,
+    createDownloadGovernor,
+    formatBps,
+  };
+
+  global.CallLimiter = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

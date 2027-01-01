@@ -1,0 +1,17 @@
+ANCIEN AFFICHAGE des réglages d'avatar réactif (avant session 10)
+=================================================================
+Avant : les réglages d'avatar (images, animation, voix, menu déroulant des presets)
+étaient visibles à l'accueil et dans la ligne du participant en appel.
+Maintenant : tout est dans la fenêtre « Paramètre Reactive image », et l'appel/accueil
+n'affichent qu'une grille compacte de presets (image au repos + nom).
+
+Fichiers :
+  index.html.ancien      l'ancien public/index.html complet (avant session 10)
+  limiter.js.supprime    l'ancien limiteur réseau/CPU (supprimé : inutile)
+
+Pour retrouver l'ancien affichage des réglages d'avatar :
+  1. dans public/client.js, mettre LEGACY_AVATAR_SETTINGS_UI = true ;
+  2. dans public/index.html, retirer l'attribut hidden et la classe legacy-avatar-ui
+     de #home-avatar-options et de #home-avatar-preset-select.
+Ou copier index.html.ancien par-dessus public/index.html (attention : il remet aussi
+les limiteurs et ne contient pas les paramètres de salle).

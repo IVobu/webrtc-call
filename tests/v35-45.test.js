@@ -1,0 +1,10 @@
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const assert = require("assert");
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const board = read("public/whiteboard.js");
+assert(!board.includes("setZoom"), "ni zoom ni resize (V35.50)");
+assert(!read("server.js").includes("room.wb.length < 5000"), "les traits restent transmis");
+assert(read("server.js").includes("hueToHex(crypto.randomInt(360))"), "couleur anonyme");
+console.log("v35-45.test.js OK");

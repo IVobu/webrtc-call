@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presets d'avatars — WebRTC Call</title>
+  <link rel="stylesheet" href="avatar-anim.css">
+  <link rel="stylesheet" href="avatar-presets.css">
+</head>
+<body>
+  <header class="ap-header">
+    <h1>Presets d'avatars</h1>
+    <p id="ap-status" class="ap-status" aria-live="polite"></p>
+  </header>
+  <main class="ap-layout">
+    <aside class="ap-list-pane">
+      <ul id="ap-list" class="ap-list" aria-label="Liste des presets"></ul>
+      <div class="ap-actions">
+        <button type="button" id="ap-new">Nouveau</button>
+        <button type="button" id="ap-duplicate">Dupliquer</button>
+        <button type="button" id="ap-delete">Supprimer</button>
+        <button type="button" id="ap-export">Exporter</button>
+        <label class="ap-file-button">Importer
+          <input type="file" id="ap-import" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p id="ap-quota" class="ap-quota"></p>
+    </aside>
+
+    <section class="ap-editor" id="ap-editor" hidden>
+      <div class="ap-field">
+        <label for="ap-name">Nom du preset</label>
+        <input id="ap-name" type="text" maxlength="80">
+      </div>
+
+      <div class="ap-field ap-inline">
+        <label for="ap-shortcut">Raccourci clavier</label>
+        <input id="ap-shortcut" type="text" readonly placeholder="Aucun" aria-describedby="ap-shortcut-help">
+        <button type="button" id="ap-shortcut-set">Définir</button>
+        <button type="button" id="ap-shortcut-clear">Effacer</button>
+        <small id="ap-shortcut-help">Actif quand l'onglet de l'appel est au premier plan. Une touche seule (F9, 5, flèche, pavé numérique…) ou une combinaison (Ctrl+Alt+1, Maj+F2…) ; Espace, Entrée, Retour arrière et Suppr demandent un modificateur ; ignoré pendant la saisie dans un champ.</small>
+      </div>
+
+      <div class="ap-images">
+        <div class="ap-field">
+          <label for="ap-idle-input">Image au repos</label>
+          <input id="ap-idle-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+          <img id="ap-idle-thumb" class="ap-thumb" alt="Aperçu de l'image au repos" hidden>
+        </div>
+        <div class="ap-field">
+          <label for="ap-talking-input">Image quand tu parles</label>
+          <input id="ap-talking-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+          <img id="ap-talking-thumb" class="ap-thumb" alt="Aperçu de l'image quand tu parles" hidden>
+        </div>
+        <div class="ap-field">
+          <label for="ap-muted-input">Image quand ton micro est coupé (facultatif)</label>
+          <input id="ap-muted-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+          <img id="ap-muted-thumb" class="ap-thumb" alt="Aperçu de l'image micro coupé" hidden>
+          <button type="button" id="ap-muted-clear">Retirer</button>
+        </div>
+        <div class="ap-field">
+          <label for="ap-deafened-input">Image quand tu es sourd (facultatif)</label>
+          <input id="ap-deafened-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+          <img id="ap-deafened-thumb" class="ap-thumb" alt="Aperçu de l'image sourd" hidden>
+          <button type="button" id="ap-deafened-clear">Retirer</button>
+          <small>Sans image dédiée, l'avatar normal reste affiché avec sa pastille.</small>
+        </div>
+      </div>
+
+      <div class="ap-field ap-inline">
+        <label><input type="checkbox" id="ap-remove-bg"> Supprimer le fond uni à l'import</label>
+        <label class="ap-range">Tolérance
+          <input type="range" id="ap-remove-bg-tolerance" min="0" max="100" value="30">
+          <output id="ap-remove-bg-tolerance-value">30</output>
+        </label>
+        <button type="button" id="ap-bg-undo" hidden>Annuler le détourage</button>
+      </div>
+
+      <fieldset class="ap-group">
+        <legend>Animation de parole</legend>
+        <label class="ap-inline"><input type="checkbox" id="ap-animate" checked> Animer quand on parle</label>
+        <label class="ap-range">Style
+          <select id="ap-style">
+            <option value="bounce">Rebond</option>
+            <option value="pulse">Pulsation</option>
+            <option value="sway">Balancement</option>
+            <option value="wiggle">Frissonnement</option>
+            <option value="shake">Secousse</option>
+            <option value="random">Aléatoire</option>
+            <option value="none">Aucun</option>
+          </select>
+        </label>
+        <label class="ap-range">Amplitude <input type="range" id="ap-amplitude" min="1" max="20" step="1"><output></output></label>
+        <label class="ap-range">Durée d'un mouvement <input type="range" id="ap-speed" min="150" max="1500" step="10"><output></output></label>
+        <label class="ap-range">Variation aléatoire <input type="range" id="ap-randomness" min="0" max="100" step="5"><output></output></label>
+        <label class="ap-range">Ressort à la transition <input type="range" id="ap-spring" min="0" max="100" step="5"><output></output></label>
+        <label class="ap-range">Durée du ressort <input type="range" id="ap-spring-ms" min="100" max="1000" step="10"><output></output></label>
+        <label class="ap-range">Mouvement du ressort
+          <select id="ap-spring-mode">
+            <option value="zoom">Zoom</option>
+            <option value="up">Léger saut vers le haut</option>
+            <option value="both">Zoom et saut</option>
+          </select>
+        </label>
+        <label class="ap-range">Déclencher le ressort
+          <select id="ap-spring-on">
+            <option value="both">Entrée et sortie de parole</option>
+            <option value="in">Seulement au début de la parole</option>
+            <option value="out">Seulement à l'arrêt de la parole</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset class="ap-group">
+        <legend>Éclaircissement au repos</legend>
+        <label class="ap-inline"><input type="checkbox" id="ap-dim" checked> Éclaircir / griser au repos</label>
+        <label class="ap-range">Opacité <input type="range" id="ap-dim-opacity" min="20" max="100" step="1"><output></output></label>
+        <label class="ap-range">Désaturation <input type="range" id="ap-dim-gray" min="0" max="100" step="1"><output></output></label>
+        <label class="ap-range">Transition vers « parle » <input type="range" id="ap-fade-in" min="0" max="1500" step="10"><output></output></label>
+        <label class="ap-range">Transition vers « repos » <input type="range" id="ap-fade-out" min="0" max="1500" step="10"><output></output></label>
+      </fieldset>
+
+      <div class="ap-actions">
+        <button type="button" id="ap-reset-anim">Réinitialiser l'animation</button>
+        <button type="button" id="ap-use">Utiliser ce preset dans l'appel</button>
+      </div>
+    </section>
+
+    <section class="ap-preview-pane" id="ap-preview-pane" hidden>
+      <h2>Aperçu en direct</h2>
+      <div class="ap-preview" aria-label="Aperçu de l'avatar">
+        <img id="ap-preview-image" class="avatar-view" alt="" hidden>
+        <div id="ap-preview-fallback" class="avatar-fallback">Avatar</div>
+      </div>
+      <label class="ap-inline"><input type="checkbox" id="ap-simulate" checked> Simuler la parole</label>
+      <label class="ap-inline"><input type="checkbox" id="ap-hold-speaking"> Rester en mode « parle »</label>
+      <label class="ap-inline">Aperçu de l'état
+        <select id="ap-preview-state">
+          <option value="normal">Normal</option>
+          <option value="muted">Micro coupé</option>
+          <option value="deafened">Sourd</option>
+        </select>
+      </label>
+    </section>
+  </main>
+  <script src="avatar-anim.js"></script>
+  <script src="avatar-bg.js"></script>
+  <script src="avatar-shortcuts.js"></script>
+  <script src="avatar-anim-compress.js"></script>
+  <script src="avatar-store.js"></script>
+  <script src="avatar-presets.js"></script>
+</body>
+</html>

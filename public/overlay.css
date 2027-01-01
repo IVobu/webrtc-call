@@ -1,0 +1,279 @@
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  background: transparent;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+#overlay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px;
+}
+
+#overlay-status {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
+  text-shadow: 0 1px 4px #000;
+}
+
+.overlay-peers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.overlay-peer {
+  width: 180px;
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
+}
+
+.overlay-avatar {
+  display: block;
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+  border-radius: 0;
+  background: transparent;
+  transition: opacity var(--av-fade, 180ms) ease, filter var(--av-fade, 180ms) ease;
+}
+
+.overlay-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 24px;
+}
+
+.overlay-name {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+
+.avatar-idle-dim {
+  opacity: var(--av-dim-opacity, 0.68);
+  filter: grayscale(var(--av-dim-gray, 0.8));
+}
+
+/*
+ * Animations d'avatar (session 25, refonte anti-conflit).
+ *  - La boucle (parole ou repos) anime « transform » ; elle part TOUJOURS de la position neutre et y revient,
+ *    avec une courbe sinus : aucun saut au démarrage.
+ *  - Le ressort de transition anime les propriétés indépendantes « scale » et « translate » : il se
+ *    compose avec la boucle au lieu de la remplacer (plus de conflit rebond / ressort).
+ *  - L'arrêt est adouci par avatar-anim.js (fondu vers la position neutre).
+ */
+.avatar-bounce {
+  transform-origin: center bottom;
+  animation: var(--av-loop-anim, none);
+  will-change: transform;
+}
+
+.avatar-anim-bounce { --av-loop-anim: avatar-bounce calc(var(--av-speed, 420ms) * 2) cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.avatar-anim-pulse { --av-loop-anim: avatar-pulse calc(var(--av-speed, 420ms) * 2) cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.avatar-anim-sway { --av-loop-anim: avatar-sway calc(var(--av-speed, 420ms) * 2) cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.avatar-anim-wiggle { --av-loop-anim: avatar-wiggle calc(var(--av-speed, 420ms) * 2) cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.avatar-anim-shake { --av-loop-anim: avatar-shake calc(var(--av-speed, 420ms) * 0.7) cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.avatar-anim-shakeh { --av-loop-anim: avatar-shakeh calc(var(--av-speed, 420ms) * 0.8) cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.avatar-anim-shakev { --av-loop-anim: avatar-shakev calc(var(--av-speed, 420ms) * 0.8) cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.avatar-anim-random { --av-loop-anim: avatar-random calc(var(--av-speed, 420ms) * 3) cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+
+/* Ressort à la transition parole <-> silence : impulsion amortie, jouée EN PLUS de la boucle. */
+.avatar-spring { animation: var(--av-spring-anim, none); }
+.avatar-spring.avatar-bounce { animation: var(--av-loop-anim, none), var(--av-spring-anim, none); }
+.avatar-spring-zoom { --av-spring-anim: avatar-spring-pop var(--av-spring-ms, 320ms) cubic-bezier(0.37, 0, 0.63, 1) 1; }
+.avatar-spring-up { --av-spring-anim: avatar-spring-up var(--av-spring-ms, 320ms) cubic-bezier(0.37, 0, 0.63, 1) 1; }
+.avatar-spring-both { --av-spring-anim: avatar-spring-both var(--av-spring-ms, 320ms) cubic-bezier(0.37, 0, 0.63, 1) 1; }
+.avatar-spring-shakeh { --av-spring-anim: avatar-spring-shakeh var(--av-spring-ms, 320ms) cubic-bezier(0.37, 0, 0.63, 1) 1; }
+.avatar-spring-shakev { --av-spring-anim: avatar-spring-shakev var(--av-spring-ms, 320ms) cubic-bezier(0.37, 0, 0.63, 1) 1; }
+
+@keyframes avatar-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(calc(var(--av-amp, 5px) * -1)) scale(calc(1 + var(--av-amp-n, 5) * 0.007)); }
+}
+
+@keyframes avatar-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(calc(1 + var(--av-amp-n, 5) * 0.012)); }
+}
+
+@keyframes avatar-sway {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(calc(var(--av-amp-n, 5) * -0.6deg)); }
+  75% { transform: rotate(calc(var(--av-amp-n, 5) * 0.6deg)); }
+}
+
+@keyframes avatar-wiggle {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  25% { transform: rotate(calc(var(--av-amp-n, 5) * -0.9deg)) translateX(calc(var(--av-amp, 5px) * -0.4)); }
+  75% { transform: rotate(calc(var(--av-amp-n, 5) * 0.9deg)) translateX(calc(var(--av-amp, 5px) * 0.4)); }
+}
+
+@keyframes avatar-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(calc(var(--av-amp, 5px) * -0.5), calc(var(--av-amp, 5px) * 0.3)); }
+  40% { transform: translate(calc(var(--av-amp, 5px) * 0.5), calc(var(--av-amp, 5px) * -0.3)); }
+  60% { transform: translate(calc(var(--av-amp, 5px) * -0.4), calc(var(--av-amp, 5px) * -0.2)); }
+  80% { transform: translate(calc(var(--av-amp, 5px) * 0.4), calc(var(--av-amp, 5px) * 0.2)); }
+}
+
+/* Secousse droite-gauche : mouvement purement horizontal. */
+@keyframes avatar-shakeh {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(calc(var(--av-amp, 5px) * -1)); }
+  40% { transform: translateX(var(--av-amp, 5px)); }
+  60% { transform: translateX(calc(var(--av-amp, 5px) * -0.7)); }
+  80% { transform: translateX(calc(var(--av-amp, 5px) * 0.7)); }
+}
+
+/* Secousse haut-bas : mouvement purement vertical. */
+@keyframes avatar-shakev {
+  0%, 100% { transform: translateY(0); }
+  20% { transform: translateY(calc(var(--av-amp, 5px) * -1)); }
+  40% { transform: translateY(var(--av-amp, 5px)); }
+  60% { transform: translateY(calc(var(--av-amp, 5px) * -0.7)); }
+  80% { transform: translateY(calc(var(--av-amp, 5px) * 0.7)); }
+}
+
+@keyframes avatar-random {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  17% { transform: translate(calc(var(--av-amp, 5px) * 0.6), calc(var(--av-amp, 5px) * -1)) rotate(calc(var(--av-amp-n, 5) * 0.3deg)) scale(1.02); }
+  38% { transform: translate(calc(var(--av-amp, 5px) * -0.8), calc(var(--av-amp, 5px) * -0.3)) rotate(calc(var(--av-amp-n, 5) * -0.5deg)) scale(1); }
+  55% { transform: translate(calc(var(--av-amp, 5px) * 0.2), calc(var(--av-amp, 5px) * -0.9)) rotate(calc(var(--av-amp-n, 5) * 0.2deg)) scale(1.03); }
+  81% { transform: translate(calc(var(--av-amp, 5px) * -0.4), calc(var(--av-amp, 5px) * -0.1)) rotate(calc(var(--av-amp-n, 5) * -0.2deg)) scale(1.01); }
+  100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+
+/* Ressorts amortis (propriétés « scale » / « translate », indépendantes de « transform »). */
+@keyframes avatar-spring-pop {
+  0%, 100% { scale: 1; }
+  30% { scale: var(--av-spring-scale, 1.08); }
+  55% { scale: calc(1 - (var(--av-spring-scale, 1.08) - 1) * 0.45); }
+  78% { scale: calc(1 + (var(--av-spring-scale, 1.08) - 1) * 0.18); }
+}
+
+@keyframes avatar-spring-up {
+  0%, 100% { translate: 0 0; }
+  30% { translate: 0 calc(var(--av-spring-lift, 6px) * -1); }
+  55% { translate: 0 calc(var(--av-spring-lift, 6px) * 0.35); }
+  78% { translate: 0 calc(var(--av-spring-lift, 6px) * -0.12); }
+}
+
+@keyframes avatar-spring-both {
+  0%, 100% { translate: 0 0; scale: 1; }
+  30% { translate: 0 calc(var(--av-spring-lift, 6px) * -1); scale: var(--av-spring-scale, 1.08); }
+  55% { translate: 0 calc(var(--av-spring-lift, 6px) * 0.35); scale: calc(1 - (var(--av-spring-scale, 1.08) - 1) * 0.45); }
+  78% { translate: 0 calc(var(--av-spring-lift, 6px) * -0.12); scale: calc(1 + (var(--av-spring-scale, 1.08) - 1) * 0.18); }
+}
+
+@keyframes avatar-spring-shakeh {
+  0%, 100% { translate: 0 0; }
+  18% { translate: calc(var(--av-spring-lift, 6px) * -1) 0; }
+  38% { translate: calc(var(--av-spring-lift, 6px) * 0.8) 0; }
+  58% { translate: calc(var(--av-spring-lift, 6px) * -0.5) 0; }
+  78% { translate: calc(var(--av-spring-lift, 6px) * 0.25) 0; }
+}
+
+@keyframes avatar-spring-shakev {
+  0%, 100% { translate: 0 0; }
+  18% { translate: 0 calc(var(--av-spring-lift, 6px) * -1); }
+  38% { translate: 0 calc(var(--av-spring-lift, 6px) * 0.8); }
+  58% { translate: 0 calc(var(--av-spring-lift, 6px) * -0.5); }
+  78% { translate: 0 calc(var(--av-spring-lift, 6px) * 0.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-bounce,
+  .avatar-spring {
+    animation: none !important;
+  }
+}
+
+/* K2 : bande d'avatars détachée dans une fenêtre (view=window). L'OBS reste transparent. */
+.overlay-window-mode {
+  min-height: 100vh;
+  background: #0d1729;
+}
+
+.overlay-window-mode #overlay {
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.overlay-window-mode .overlay-peers {
+  justify-content: center;
+}
+
+.overlay-window-mode .overlay-peer {
+  width: clamp(96px, 22vw, 180px);
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.overlay-window-mode .overlay-avatar {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+.overlay-window-mode .overlay-peer.is-speaking {
+  border-color: #3b82f6;
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.55);
+}
+
+/* Fenêtre d'avatars : retirer / réafficher */
+.overlay-window-mode .overlay-peer { position: relative; }
+.overlay-hide { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: rgba(10, 20, 38, 0.8); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 120ms ease; }
+.overlay-peer:hover .overlay-hide, .overlay-hide:focus-visible { opacity: 1; }
+.overlay-toolbar { position: fixed; left: 6px; bottom: 6px; display: flex; gap: 4px; opacity: 0.35; transition: opacity 120ms ease; }
+.overlay-toolbar:hover { opacity: 1; }
+.overlay-toolbar button { padding: 2px 8px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 6px; background: rgba(10, 20, 38, 0.85); color: #fff; font-size: 11px; cursor: pointer; }
+body:not(.overlay-window-mode) .overlay-hide, body:not(.overlay-window-mode) .overlay-toolbar { display: none; }
+
+/* Contour de parole à la couleur du participant (lien OBS avec outline=1) */
+.overlay-outline .overlay-peer { border-radius: 14px; transition: box-shadow 120ms ease; }
+.overlay-outline .overlay-peer.is-speaking {
+  box-shadow: 0 0 0 3px var(--peer-color, #3b82f6), 0 0 14px var(--peer-color, #3b82f6); /* repli : navigateur sans color-mix (Edge ancien) */
+  box-shadow: 0 0 0 3px var(--peer-color, #3b82f6), 0 0 14px color-mix(in srgb, var(--peer-color, #3b82f6) 60%, transparent);
+}
+.overlay-window-mode .overlay-peer.is-speaking {
+  border-color: var(--peer-color, #3b82f6);
+  box-shadow: 0 0 12px var(--peer-color, #3b82f6);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--peer-color, #3b82f6) 55%, transparent);
+}
+
+/* V34.10 : disposition des sources OBS. */
+/* Groupe sur une seule ligne : les tuiles rétrécissent pour tenir dans la largeur de la source (180 px au plus). */
+body.overlay-row #overlay { flex-wrap: nowrap; }
+body.overlay-row .overlay-peers { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; align-items: flex-end; }
+/* V36.10 : plus de plafond à 180 px, les avatars prennent la résolution que donne la source. */
+body.overlay-row .overlay-peer { flex: 1 1 0; min-width: 0; max-width: max(180px, min(1080px, calc(100vh - 80px))); width: auto; }
+body.overlay-row .overlay-avatar { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+body.overlay-row .overlay-fallback { font-size: clamp(10px, 2vw, 24px); }
+/* Un seul participant : l'avatar remplit le cadre de la source, à la taille que donne OBS. */
+body.overlay-single { height: 100vh; overflow: hidden; }
+body.overlay-single #overlay { height: 100vh; padding: 0; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; }
+body.overlay-single .overlay-peers { flex: 1 1 0; min-height: 0; width: 100%; flex-wrap: nowrap; gap: 0; }
+body.overlay-single .overlay-peer { flex: 1 1 100%; width: 100%; min-height: 0; display: flex; flex-direction: column; }
+body.overlay-single .overlay-avatar { flex: 1 1 0; min-height: 0; width: 100%; height: auto; }
+body.overlay-single .overlay-name { flex: 0 0 auto; font-size: clamp(16px, 5vmin, 56px); }
+body.overlay-no-names .overlay-name { display: none; }

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebRTC Call - ouverture...</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0a1424; color: #e6f0ff; font: 15px system-ui, sans-serif; }
+  main { width: min(420px, 90vw); text-align: center; }
+  .bar { height: 10px; border-radius: 6px; background: #1b2c47; overflow: hidden; margin: 18px 0 10px; }
+  .fill { height: 100%; width: 0; background: #4da3ff; transition: width .4s ease; }
+  .fill.done { background: #3fbf6b; }
+  #msg { color: #9bb3d6; min-height: 1.4em; }
+  #actions { margin-top: 16px; display: none; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  #actions a { padding: 7px 12px; border: 1px solid #2b4265; border-radius: 6px; color: #cfe3ff; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <strong>Ouverture de WebRTC Call</strong>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div id="msg">Le lien public se prépare...</div>
+  <div id="actions"><a id="force" href="#">Ouvrir quand même</a></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  // Cette page tourne sur le navigateur lui-même : elle attend que SON DNS connaisse le lien public, puis y bascule.
+  var to = "";
+  try {
+    var u = new URL(new URLSearchParams(location.search).get("to") || "");
+    if (u.protocol === "https:") to = u.origin;
+  } catch (e) { /* adresse invalide */ }
+  var fill = document.getElementById("fill"), msg = document.getElementById("msg");
+  if (!to) { location.replace("/"); return; }
+  var params = new URLSearchParams(location.search), keep = new URLSearchParams();
+  if (params.get("scene") === "1") keep.set("scene", "1");
+  if (/^[a-f0-9]{32}$/.test(params.get("pc") || "")) keep.set("pc", params.get("pc"));
+  var q = keep.toString() ? "?" + keep : "";
+  document.getElementById("force").href = to + "/" + q;
+  var start = Date.now(), good = 0, finished = false;
+  function setPct(p) { fill.style.width = Math.max(2, Math.min(100, p)) + "%"; }
+  // Progression douce (jamais 100 % avant la vraie réponse) : 0 -> 92 % en ~60 s.
+  setInterval(function () { if (!finished) setPct(92 * (1 - Math.exp(-(Date.now() - start) / 25000))); }, 300);
+  function go() {
+    finished = true; fill.classList.add("done"); setPct(100); msg.textContent = "Prêt, ouverture...";
+    setTimeout(function () { location.replace(to + "/" + q); }, 350);
+  }
+  function probe() {
+    if (finished) return;
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 6000);
+    fetch(to + "/api/version?ts=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: ctl.signal })
+      .then(function () { good += 1; if (good >= 2) go(); else setTimeout(probe, 700); })
+      .catch(function () { good = 0; msg.textContent = "Propagation du lien public (" + Math.round((Date.now() - start) / 1000) + " s)..."; })
+      .then(function () { clearTimeout(timer); });
+    if (!finished && good < 2) setTimeout(function () { if (!finished && good === 0) probe(); }, 3000);
+    if (Date.now() - start > 120000) document.getElementById("actions").style.display = "flex";
+  }
+  probe();
+})();
+</script>
+</body>
+</html>

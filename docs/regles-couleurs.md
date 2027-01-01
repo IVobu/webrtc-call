@@ -1,0 +1,8 @@
+# Couleurs (règle du 30 octobre 2026, version 2)
+
+- Couleur **définie** par la personne : enregistrée (navigateur + fichier très léger du serveur `data/colors.json`, un pseudo = une couleur) et **jamais modifiée**.
+- Couleur **non définie** : plus aucun hasard, plus de changement à chaque salle. Le serveur attribue **une seule fois** à ce pseudo une couleur **par défaut, fixe et différente de celle de tous les pseudos déjà enregistrés** (la teinte la plus éloignée de toutes les autres, définies ou par défaut ; à égalité, le pseudo départage). Elle est reprise à chaque connexion, dans toutes les salles, sur tous les navigateurs.
+- Enregistrement hyper léger : dans `data/colors.json`, une couleur définie est le texte `"#rrggbb"`, une couleur par défaut est **juste un nombre** (la teinte, 0 à 359) : `{"nobu":"#aabbcc","julie":97,"max":277}`. Choisir ensuite sa propre couleur remplace la valeur par défaut. Maximum 500 pseudos.
+- À l'entrée dans une salle, le serveur renvoie `savedColor` + `savedColorDefined` ; le client l'adopte (sans la traiter comme « définie » si c'est la couleur par défaut) et la garde en cache local. Si la personne a une couleur définie ici, elle la confie au serveur pour que les couleurs par défaut des autres s'en éloignent.
+- Un participant dont la couleur n'est pas encore connue a un repli provisoire stable (`fallbackPeerColor`, sans hasard), remplacé dès que son profil arrive. Un pseudo vide n'a pas de couleur enregistrée (repli seulement).
+- Code : `colors-store.js` (`ensure`, `set`), `server.js` (`save-color`, `savedColor`), `client.js` (`setProfileColor`, `loadProfileColor`). Tests : `tests/session28.test.js`.

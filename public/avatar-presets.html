@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paramètre Reactive image — WebRTC Call</title>
+  <link rel="stylesheet" href="avatar-anim.css">
+  <link rel="stylesheet" href="avatar-presets.css">
+</head>
+<body>
+  <header class="ap-header">
+    <h1>Paramètre Reactive image</h1>
+    <p id="ap-status" class="ap-status" aria-live="polite"></p>
+  </header>
+
+  <!-- VUE 1 : bibliothèque (nom à gauche, image au repos, « Définir actif ») -->
+  <main id="ap-library-view" class="ap-library">
+    <div class="ap-library-head">
+      <h2>Bibliothèque</h2>
+      <span id="ap-count" class="ap-count">0 / 100</span>
+    </div>
+    <details class="ap-view-details" id="ap-view-details">
+    <summary>Affichage de la bibliothèque</summary>
+    <section class="ap-view-options" aria-label="Affichage de la bibliothèque">
+      <label>Affichage
+        <select id="ap-view-mode">
+          <option value="list">Liste (une colonne, 4 images)</option>
+          <option value="grid">Grille</option>
+        </select>
+      </label>
+      <label id="ap-view-columns-label">Colonnes
+        <select id="ap-view-columns">
+          <option value="0">Auto</option>
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+          <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+          <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+          <option value="10">10</option>
+        </select>
+      </label>
+      <label class="ap-view-size">Taille des images
+        <input type="range" id="ap-view-size" min="32" max="240" step="4" value="64">
+        <output id="ap-view-size-value">64 px</output>
+      </label>
+      <label id="ap-view-names-label"><input type="checkbox" id="ap-view-names" checked> Nom sous l'image</label>
+      <label id="ap-view-image-label">Image montrée
+        <select id="ap-view-image">
+          <option value="idle">Repos</option>
+          <option value="talking">Parle</option>
+          <option value="mutedImage">Micro coupé</option>
+          <option value="deafenedImage">Sourd</option>
+        </select>
+      </label>
+      <label>Presets dans Réglages (appel)
+        <select id="ap-view-settings">
+          <option value="dropdown">Menu déroulant compact</option>
+          <option value="grid">Grille</option>
+          <option value="both">Menu déroulant et grille</option>
+        </select>
+      </label>
+      <label>Presets visibles dans Réglages
+        <select id="ap-view-settings-count">
+          <option value="0">Tous</option>
+          <option value="3">3</option><option value="4">4</option><option value="5">5</option>
+          <option value="6">6</option><option value="8">8</option><option value="10">10</option>
+          <option value="12">12</option><option value="15">15</option><option value="20">20</option>
+          <option value="30">30</option><option value="50">50</option>
+        </select>
+      </label>
+      <label class="ap-view-size">Taille dans Réglages
+        <input type="range" id="ap-view-settings-size" min="20" max="96" step="2" value="40">
+        <output id="ap-view-settings-size-value">40 px</output>
+      </label>
+    </section>
+    </details>
+    <ul id="ap-list" class="ap-rows" aria-label="Liste des presets"></ul>
+    <div class="ap-actions">
+      <button type="button" id="ap-new">Nouveau</button>
+      <button type="button" id="ap-new-folder">Nouveau dossier</button>
+      <label class="ap-file-button">Importer
+        <input type="file" id="ap-import" accept="application/json,.json" hidden>
+      </label>
+    </div>
+    <p id="ap-quota" class="ap-quota"></p>
+  </main>
+
+  <!-- VUE 2 : édition d'un preset (4 colonnes d'images, puis réglages) -->
+  <main id="ap-editor-view" class="ap-editor-view" hidden>
+    <div class="ap-editor-top">
+      <button type="button" id="ap-back">← Bibliothèque</button>
+      <label class="ap-model" for="ap-name">Modèle :</label>
+      <input id="ap-name" type="text" maxlength="80">
+      <button type="button" id="ap-delete" class="ap-danger">Supprimer</button>
+    </div>
+
+    <section class="ap-states" aria-label="Images du preset">
+      <div class="ap-state">
+        <h3>Parle</h3>
+        <div class="ap-slot"><img id="ap-talking-thumb" class="ap-thumb" alt="Image quand tu parles" hidden></div>
+        <small class="ap-dims" id="ap-talking-dims">—</small>
+        <input id="ap-talking-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <button type="button" id="ap-talking-emote" title="Utiliser une emote (bibliothèque du chat, lien ou ID) comme image">Emote…</button>
+        <button type="button" id="ap-talking-clear">Retirer</button>
+      </div>
+      <div class="ap-state">
+        <h3>Repos</h3>
+        <div class="ap-slot"><img id="ap-idle-thumb" class="ap-thumb" alt="Image au repos" hidden></div>
+        <small class="ap-dims" id="ap-idle-dims">—</small>
+        <input id="ap-idle-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <button type="button" id="ap-idle-emote" title="Utiliser une emote (bibliothèque du chat, lien ou ID) comme image">Emote…</button>
+        <button type="button" id="ap-idle-clear">Retirer</button>
+      </div>
+      <div class="ap-state">
+        <h3>Micro coupé</h3>
+        <div class="ap-slot"><img id="ap-muted-thumb" class="ap-thumb" alt="Image micro coupé" hidden></div>
+        <small class="ap-dims" id="ap-muted-dims">—</small>
+        <input id="ap-muted-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <button type="button" id="ap-muted-emote" title="Utiliser une emote (bibliothèque du chat, lien ou ID) comme image">Emote…</button>
+        <button type="button" id="ap-muted-clear">Retirer</button>
+      </div>
+      <div class="ap-state">
+        <h3>Sourd</h3>
+        <div class="ap-slot"><img id="ap-deafened-thumb" class="ap-thumb" alt="Image sourd" hidden></div>
+        <small class="ap-dims" id="ap-deafened-dims">—</small>
+        <input id="ap-deafened-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <button type="button" id="ap-deafened-emote" title="Utiliser une emote (bibliothèque du chat, lien ou ID) comme image">Emote…</button>
+        <button type="button" id="ap-deafened-clear">Retirer</button>
+      </div>
+    </section>
+    <p class="ap-hint">Sans image « Micro coupé » ou « Sourd », l'avatar normal reste affiché avec sa pastille. Sans image « Parle », l'image « Repos » reste affichée (et inversement).</p>
+
+    <div class="ap-editor-grid">
+      <section class="ap-editor" id="ap-editor">
+        <div class="ap-field ap-inline">
+          <label for="ap-folder-select">Dossier</label>
+          <select id="ap-folder-select"></select>
+        </div>
+        <div class="ap-field ap-inline">
+          <label for="ap-shortcut">Raccourci clavier</label>
+          <input id="ap-shortcut" type="text" readonly placeholder="Aucun" aria-describedby="ap-shortcut-help">
+          <button type="button" id="ap-shortcut-set">Définir</button>
+          <button type="button" id="ap-shortcut-clear">Effacer</button>
+          <small id="ap-shortcut-help">Actif quand l'onglet de l'appel est au premier plan. Une touche seule (F9, 5…) ou une combinaison (Ctrl+Alt+1…).</small>
+        </div>
+
+        <div class="ap-field ap-inline" id="ap-temp-field">
+          <label for="ap-temp-shortcut">Raccourci temporaire</label>
+          <input id="ap-temp-shortcut" type="text" readonly placeholder="Aucun" aria-describedby="ap-temp-help">
+          <button type="button" id="ap-temp-shortcut-set">Définir</button>
+          <button type="button" id="ap-temp-shortcut-clear">Effacer</button>
+          <label for="ap-temp-seconds">Durée</label>
+          <input id="ap-temp-seconds" type="number" min="1" max="600" step="1" value="5" inputmode="numeric" style="width:4.5em"> s
+          <label for="ap-temp-mode">Actif</label>
+          <select id="ap-temp-mode">
+            <option value="always">Toujours</option>
+            <option value="speaking">Seulement quand je parle</option>
+            <option value="silent">Seulement quand je suis silencieux</option>
+          </select>
+          <small id="ap-temp-help">Active cet avatar pendant la durée choisie, puis revient à l'avatar que tu avais avant (un second appui revient tout de suite). « Seulement quand je parle » : l'avatar temporaire n'apparaît que pendant que tu parles, le reste du temps tu gardes l'avatar d'avant. « Seulement quand je suis silencieux » : l'inverse. Toujours actif, même si un dossier est actif.</small>
+        </div>
+
+        <div class="ap-field ap-inline">
+          <label><input type="checkbox" id="ap-remove-bg"> Supprimer le fond uni à l'import</label>
+          <label class="ap-range">Tolérance
+            <input type="range" id="ap-remove-bg-tolerance" min="0" max="100" value="30">
+            <output id="ap-remove-bg-tolerance-value">30</output>
+          </label>
+          <button type="button" id="ap-bg-undo" hidden>Annuler le détourage</button>
+        </div>
+
+        <details class="ap-group ap-collapsible" id="ap-speech-menu" data-menu-key="speech" open>
+          <summary>Paramétrage état parole</summary>
+          <label class="ap-inline"><input type="checkbox" id="ap-animate" checked> Animer quand on parle</label>
+          <label class="ap-range">Style
+            <select id="ap-style">
+              <option value="bounce">Rebond</option>
+              <option value="pulse">Pulsation</option>
+              <option value="sway">Balancement</option>
+              <option value="wiggle">Frissonnement</option>
+              <option value="shake">Secousse</option>
+              <option value="shakeh">Secousse droite-gauche</option>
+              <option value="shakev">Secousse haut-bas</option>
+              <option value="random">Aléatoire</option>
+              <option value="none">Aucun</option>
+            </select>
+          </label>
+          <label class="ap-range">Amplitude <input type="range" id="ap-amplitude" min="1" max="20" step="1"><output></output></label>
+          <label class="ap-range">Durée d'un mouvement <input type="range" id="ap-speed" min="150" max="1500" step="10"><output></output></label>
+          <label class="ap-range">Variation aléatoire <input type="range" id="ap-randomness" min="0" max="100" step="5"><output></output></label>
+          <label class="ap-range">Ressort à la transition <input type="range" id="ap-spring" min="0" max="100" step="5"><output></output></label>
+          <label class="ap-range">Durée du ressort <input type="range" id="ap-spring-ms" min="100" max="1000" step="10"><output></output></label>
+          <label class="ap-range">Mouvement du ressort
+            <select id="ap-spring-mode">
+              <option value="zoom">Zoom</option>
+              <option value="up">Léger saut vers le haut</option>
+              <option value="both">Zoom et saut</option>
+              <option value="shakeh">Secousse droite-gauche</option>
+              <option value="shakev">Secousse haut-bas</option>
+            </select>
+          </label>
+          <label class="ap-range">Déclencher le ressort
+            <select id="ap-spring-on">
+              <option value="both">Entrée et sortie de parole</option>
+              <option value="in">Seulement au début de la parole</option>
+              <option value="out">Seulement à l'arrêt de la parole</option>
+            </select>
+          </label>
+        </details>
+
+        <details class="ap-group ap-collapsible" id="ap-idle-menu" data-menu-key="idle" open>
+          <summary>Paramétrage état repos</summary>
+          <label class="ap-range">Animation au repos
+            <select id="ap-idle-style">
+              <option value="bounce">Rebond</option>
+              <option value="pulse">Pulsation</option>
+              <option value="sway">Balancement</option>
+              <option value="wiggle">Frissonnement</option>
+              <option value="shake">Secousse</option>
+              <option value="shakeh">Secousse droite-gauche</option>
+              <option value="shakev">Secousse haut-bas</option>
+              <option value="random">Aléatoire</option>
+              <option value="none">Aucun</option>
+            </select>
+          </label>
+          <label class="ap-range">Amplitude (repos) <input type="range" id="ap-idle-amplitude" min="1" max="20" step="1"><output></output></label>
+          <label class="ap-range">Durée d'un mouvement (repos) <input type="range" id="ap-idle-speed" min="150" max="3000" step="10"><output></output></label>
+          <label class="ap-range">Variation aléatoire (repos) <input type="range" id="ap-idle-randomness" min="0" max="100" step="5"><output></output></label>
+          <label class="ap-inline"><input type="checkbox" id="ap-dim" checked> Éclaircir / griser au repos</label>
+          <label class="ap-range">Opacité <input type="range" id="ap-dim-opacity" min="20" max="100" step="1"><output></output></label>
+          <label class="ap-range">Désaturation <input type="range" id="ap-dim-gray" min="0" max="100" step="1"><output></output></label>
+          <label class="ap-range">Transition vers « parle » <input type="range" id="ap-fade-in" min="0" max="1500" step="10"><output></output></label>
+          <label class="ap-range">Transition vers « repos » <input type="range" id="ap-fade-out" min="0" max="1500" step="10"><output></output></label>
+          <label class="ap-range">Passage d'un mouvement à l'autre
+            <select id="ap-trans-mode">
+              <option value="jump">Saut vers le haut, fondu dans le suivant</option>
+              <option value="settle">Retour doux au neutre puis départ</option>
+              <option value="instant">Immédiat (aucun délai)</option>
+            </select>
+          </label>
+          <label class="ap-range">Durée du passage <input type="range" id="ap-trans-ms" min="0" max="1000" step="10"><output></output></label>
+          <label class="ap-range">Hauteur du saut <input type="range" id="ap-trans-lift" min="2" max="40" step="1"><output></output></label>
+        </details>
+
+        <fieldset class="ap-group" id="ap-voice-group">
+          <legend>Détection de la voix (ton micro, valable pour tous les presets)</legend>
+          <label class="ap-range">Sensibilité <input type="range" id="ap-voice-sensitivity" min="0" max="100" step="1" value="50"><output id="ap-voice-sensitivity-value">50</output></label>
+          <label class="ap-range">Latence d'extinction <input type="range" id="ap-voice-release" min="100" max="1000" step="20" value="360"><output id="ap-voice-release-value">360 ms</output></label>
+          <div class="ap-meter" id="ap-voice-meter" role="meter" aria-label="Niveau du microphone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="ap-voice-meter-fill"></span></div>
+          <small class="ap-hint" id="ap-voice-hint">Le niveau s'affiche quand tu es dans l'appel (micro actif).</small>
+        </fieldset>
+
+        <div class="ap-actions">
+          <button type="button" id="ap-reset-anim">Réinitialiser l'animation</button>
+          <button type="button" id="ap-duplicate">Dupliquer</button>
+          <button type="button" id="ap-export">Exporter</button>
+          <button type="button" id="ap-use" class="ap-primary">Définir actif</button>
+        </div>
+      </section>
+
+      <section class="ap-preview-pane" id="ap-preview-pane">
+        <h2>Aperçu en direct</h2>
+        <div class="ap-preview" aria-label="Aperçu de l'avatar">
+          <img id="ap-preview-image" class="avatar-view" alt="" hidden>
+          <div id="ap-preview-fallback" class="avatar-fallback">Avatar</div>
+        </div>
+        <label class="ap-inline"><input type="checkbox" id="ap-simulate" checked> Simuler la parole</label>
+        <label class="ap-inline"><input type="checkbox" id="ap-hold-speaking"> Rester en mode « parle »</label>
+        <label class="ap-inline">Aperçu de l'état
+          <select id="ap-preview-state">
+            <option value="normal">Normal</option>
+            <option value="muted">Micro coupé</option>
+            <option value="deafened">Sourd</option>
+          </select>
+        </label>
+      </section>
+    </div>
+  </main>
+  <script src="avatar-anim.js"></script>
+  <script src="obs-drop.js"></script>
+  <script src="avatar-bg.js"></script>
+  <script src="avatar-shortcuts.js"></script>
+  <script src="avatar-folders.js"></script>
+  <script src="avatar-temp.js"></script>
+  <script src="avatar-anim-compress.js"></script>
+  <script src="emote-avatar.js"></script>
+  <script src="avatar-store.js"></script>
+  <script src="avatar-presets.js"></script>
+</body>
+</html>

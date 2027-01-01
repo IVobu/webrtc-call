@@ -1,0 +1,55 @@
+{
+  "name": "webrtc-call-desktop",
+  "version": "36.21.0",
+  "description": "Appel vidéo et partage d'écran entre amis",
+  "author": "Nobu",
+  "main": "main.js",
+  "scripts": {
+    "build": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "38.2.0",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "local.webrtc.call",
+    "productName": "Webrtc Call",
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "main.js",
+      "follow.js",
+      "updater.js",
+      "picker.html",
+      "panel.html",
+      "windows.ps1"
+    ],
+    "copyright": "Copyright (C) 2026",
+    "asarUnpack": [
+      "windows.ps1"
+    ],
+    "extraResources": [
+      {
+        "from": "server",
+        "to": "server"
+      },
+      {
+        "from": "server/node_modules",
+        "to": "server/node_modules"
+      },
+      {
+        "from": "cloudflared.exe",
+        "to": "cloudflared.exe"
+      }
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "extraMetadata": {
+      "description": "Appel vidéo et partage d'écran entre amis"
+    },
+    "portable": {
+      "artifactName": "Webrtc_Call.exe",
+      "unpackDirName": "WebrtcCall"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+ANCIEN AFFICHAGE de la fenêtre des presets d'avatars (avant session 9)
+=====================================================================
+Ces trois fichiers sont l'ancienne fenêtre : liste de boutons à gauche,
+éditeur au centre, aperçu à droite, tout sur une seule page.
+
+Pour la restaurer :
+  copier avatar-presets.html, avatar-presets.js et avatar-presets.css
+  de ce dossier vers public/ (en écrasant les nouveaux).
+Attention : l'ancienne version n'a pas la limite de 100 presets, ni les
+vues « Bibliothèque / Édition », ni le bouton « Définir actif ».
+Ce dossier est hors de public/ : il n'est donc pas servi par le serveur.

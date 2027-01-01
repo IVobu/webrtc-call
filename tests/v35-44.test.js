@@ -1,0 +1,10 @@
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const assert = require("assert");
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const board = read("public/whiteboard.js");
+assert(board.includes("WIDTH = 3200") && !board.includes("wb-switch") && board.includes("followWhiteboard"), "tableau déplaçable, vue partageable");
+assert(board.includes("color.value = profileColor"), "couleur par personne");
+assert(read("public/client.js").includes("pickPeerName()") && read("server.js").includes("Anonyme \\d{1,2}"), "anonymes aléatoires");
+console.log("v35-44.test.js OK");

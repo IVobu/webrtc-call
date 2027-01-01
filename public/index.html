@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1a2d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>WebRTC Call — Appel P2P</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+
+<div id="home-screen" class="screen">
+  <div class="card">
+    <h1>WebRTC Call</h1>
+    <p class="subtitle" id="home-subtitle">Appel audio/vidéo P2P — sans inscription, sans serveur relais</p>
+    <p id="invite-notice" class="invite-notice hidden" role="status"></p>
+
+    <div class="form-group">
+      <label for="name-input">Ton nom</label>
+      <input type="text" id="name-input" placeholder="Ton pseudo" maxlength="20">
+    </div>
+
+    <div class="form-group home-avatar-quick">
+      <label>Avatar</label>
+      <div id="home-avatar-preset-grid" class="avatar-preset-grid" data-recent-only="true" role="group" aria-label="Les 5 premiers avatars (ordre des Réglages)"></div>
+      <div id="home-state-row" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0"></div>
+      <div class="home-avatar-quick-row">
+        <button type="button" class="btn btn-secondary" id="home-avatar-options-button">Paramètre Reactive image</button>
+      </div>
+      <select id="home-avatar-preset-select" class="avatar-preset-select legacy-avatar-ui" aria-label="Preset d'avatars utilisé dans l'appel" hidden></select>
+    </div>
+
+    <details class="settings-panel legacy-avatar-ui" id="home-avatar-options" hidden>
+      <summary>Avatar réactif — créer, renommer, images</summary>
+      <div class="avatar-presets">
+        <label class="avatar-preset-label" for="avatar-preset-select">Preset d'avatars</label>
+        <select id="avatar-preset-select" class="avatar-preset-select" aria-label="Preset d'avatars"></select>
+        <div class="avatar-preset-actions">
+          <button type="button" class="btn btn-secondary avatar-preset-new">Nouveau</button>
+          <button type="button" class="btn btn-secondary avatar-preset-rename">Renommer</button>
+          <button type="button" class="btn btn-secondary avatar-preset-delete">Supprimer</button>
+          <button type="button" class="btn btn-secondary avatar-preset-window">Paramètre Reactive image</button>
+        </div>
+        <p class="avatar-preset-hint">Original local, proxy 1000 × 1000 aux pairs.</p>
+      </div>
+      <div class="avatar-file-settings">
+        <label for="avatar-idle-input">Avatar au repos</label>
+        <input id="avatar-idle-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <label for="avatar-talking-input">Avatar quand tu parles</label>
+        <input id="avatar-talking-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+      </div>
+      <label class="setting-option" for="avatar-remove-bg">
+        <input type="checkbox" id="avatar-remove-bg">
+        Supprimer le fond uni à l'import (local, sans réseau)
+      </label>
+      <label class="avatar-anim-row" for="avatar-remove-bg-tolerance">
+        <span>Tolérance du détourage</span>
+        <input type="range" id="avatar-remove-bg-tolerance" min="0" max="100" step="1" value="30">
+        <output id="avatar-remove-bg-tolerance-value" for="avatar-remove-bg-tolerance">30</output>
+      </label>
+      <button type="button" class="btn btn-secondary hidden" id="avatar-remove-bg-undo">Annuler le détourage</button>
+      <div id="avatar-anim-section">
+      <label class="setting-option" for="avatar-bounce">
+        <input type="checkbox" id="avatar-bounce">
+        Animer l'avatar quand tu parles
+      </label>
+      <div class="avatar-anim-panel" id="avatar-anim-panel">
+        <label class="avatar-anim-row" for="avatar-anim-style">
+          <span>Style</span>
+          <select id="avatar-anim-style">
+            <option value="bounce">Rebond</option>
+            <option value="pulse">Pulsation</option>
+            <option value="sway">Balancement</option>
+            <option value="wiggle">Frissonnement</option>
+            <option value="shake">Secousse</option>
+            <option value="shakeh">Secousse droite-gauche</option>
+            <option value="shakev">Secousse haut-bas</option>
+            <option value="random">Aléatoire</option>
+            <option value="none">Aucun</option>
+          </select>
+          <span></span>
+        </label>
+        <label class="avatar-anim-row" for="avatar-anim-amplitude">
+          <span>Amplitude</span>
+          <input type="range" id="avatar-anim-amplitude" min="1" max="20" step="1" value="5">
+          <output id="avatar-anim-amplitude-value" for="avatar-anim-amplitude">5 </output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-anim-speed">
+          <span>Durée d'un mouvement</span>
+          <input type="range" id="avatar-anim-speed" min="150" max="1500" step="10" value="420">
+          <output id="avatar-anim-speed-value" for="avatar-anim-speed">420 ms</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-anim-random">
+          <span>Variation aléatoire</span>
+          <input type="range" id="avatar-anim-random" min="0" max="100" step="5" value="35">
+          <output id="avatar-anim-random-value" for="avatar-anim-random">35 %</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-anim-spring">
+          <span>Ressort à la transition</span>
+          <input type="range" id="avatar-anim-spring" min="0" max="100" step="5" value="0">
+          <output id="avatar-anim-spring-value" for="avatar-anim-spring">0 %</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-anim-spring-ms">
+          <span>Durée du ressort</span>
+          <input type="range" id="avatar-anim-spring-ms" min="100" max="1000" step="10" value="320">
+          <output id="avatar-anim-spring-ms-value" for="avatar-anim-spring-ms">320 ms</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-anim-spring-mode">
+          <span>Mouvement du ressort</span>
+          <select id="avatar-anim-spring-mode">
+            <option value="zoom">Zoom</option>
+            <option value="up">Léger saut vers le haut</option>
+            <option value="both">Zoom et saut</option>
+              <option value="shakeh">Secousse droite-gauche</option>
+              <option value="shakev">Secousse haut-bas</option>
+          </select>
+          <span></span>
+        </label>
+        <label class="avatar-anim-row" for="avatar-anim-spring-on">
+          <span>Déclencher le ressort</span>
+          <select id="avatar-anim-spring-on">
+            <option value="both">À l'entrée et à la sortie de parole</option>
+            <option value="in">Seulement quand je commence à parler</option>
+            <option value="out">Seulement quand je m'arrête</option>
+          </select>
+          <span></span>
+        </label>
+      </div>
+      <label class="setting-option" for="avatar-dim-idle">
+        <input type="checkbox" id="avatar-dim-idle" checked>
+        Éclaircir / griser l'image au repos
+      </label>
+      <div class="avatar-anim-panel" id="avatar-dim-panel">
+        <label class="avatar-anim-row" for="avatar-dim-opacity">
+          <span>Opacité au repos</span>
+          <input type="range" id="avatar-dim-opacity" min="20" max="100" step="1" value="68">
+          <output id="avatar-dim-opacity-value" for="avatar-dim-opacity">68 %</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-dim-gray">
+          <span>Désaturation au repos</span>
+          <input type="range" id="avatar-dim-gray" min="0" max="100" step="1" value="80">
+          <output id="avatar-dim-gray-value" for="avatar-dim-gray">80 %</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-fade-in">
+          <span>Transition vers « parle »</span>
+          <input type="range" id="avatar-fade-in" min="0" max="1500" step="10" value="180">
+          <output id="avatar-fade-in-value" for="avatar-fade-in">180 ms</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-fade-out">
+          <span>Transition vers « repos »</span>
+          <input type="range" id="avatar-fade-out" min="0" max="1500" step="10" value="180">
+          <output id="avatar-fade-out-value" for="avatar-fade-out">180 ms</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-anim-trans-mode">
+          <span>Passage d'un mouvement à l'autre</span>
+          <select id="avatar-anim-trans-mode">
+            <option value="jump">Saut vers le haut, fondu dans le suivant</option>
+            <option value="settle">Retour doux au neutre puis départ</option>
+            <option value="instant">Immédiat (aucun délai)</option>
+          </select>
+          <span></span>
+        </label>
+        <label class="avatar-anim-row" for="avatar-trans-ms">
+          <span>Durée du passage</span>
+          <input type="range" id="avatar-trans-ms" min="0" max="1000" step="10" value="360">
+          <output id="avatar-trans-ms-value" for="avatar-trans-ms">360 ms</output>
+        </label>
+        <label class="avatar-anim-row" for="avatar-trans-lift">
+          <span>Hauteur du saut</span>
+          <input type="range" id="avatar-trans-lift" min="2" max="40" step="1" value="14">
+          <output id="avatar-trans-lift-value" for="avatar-trans-lift">14 px</output>
+        </label>
+      </div>
+      <div class="avatar-anim-preview-row">
+        <div class="avatar-anim-preview" id="avatar-anim-preview" aria-label="Aperçu de l'animation">
+          <img id="avatar-anim-preview-image" alt="" class="avatar-view hidden">
+          <div id="avatar-anim-preview-fallback" class="avatar-fallback">Avatar</div>
+        </div>
+        <button type="button" class="btn btn-secondary" id="avatar-anim-test">Aperçu en direct</button>
+        <button type="button" class="btn btn-secondary" id="avatar-anim-reset">Réinitialiser</button>
+      </div>
+      </div>
+      <div id="avatar-anim-home-anchor" hidden></div>
+      <div class="avatar-previews">
+        <img id="avatar-idle-preview" alt="Aperçu de l'avatar au repos" class="hidden">
+        <img id="avatar-talking-preview" alt="Aperçu de l'avatar parlant" class="hidden">
+      </div>
+      <p id="avatar-status" class="settings-status" aria-live="polite"></p>
+    </details>
+
+    <button id="create-btn" class="btn btn-primary">Créer un appel</button>
+
+    <div id="create-divider" class="divider"><span>ou</span></div>
+
+    <div class="form-group">
+      <label for="join-code-input">Code de salle</label>
+      <div class="code-field">
+        <input type="password" id="join-code-input" placeholder="Ex: abc123" maxlength="10"
+               autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="join-code-toggle" class="code-reveal" type="button"
+                aria-label="Afficher le code de salle" aria-pressed="false"
+                title="Afficher le code pendant 3 secondes">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <button id="join-btn" class="btn btn-secondary">Rejoindre un appel</button>
+
+    <button id="install-app-btn" class="btn btn-secondary" type="button" hidden>Installer l'application</button>
+
+    <p id="home-error" class="error"></p>
+    <p class="build-info" data-build-info aria-live="polite">Version du serveur : verification...</p>
+  </div>
+</div>
+
+<div id="call-screen" class="screen hidden">
+  <div class="call-layout">
+    <aside class="call-rail" id="call-rail">
+      <div class="rail-header">
+        <h2>Appel</h2>
+        <button id="rail-toggle-btn" class="rail-toggle" type="button" aria-expanded="true" title="Replier le rail">‹</button>
+      </div>
+
+      <details class="rail-section rail-room" id="room-section" data-rail-section="room" open>
+        <summary class="rail-section-summary">
+          <span class="rail-section-title">Salle</span>
+          <span class="rail-section-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="room-summary-row">
+          <button id="room-toggle-btn" class="room-summary" type="button" aria-expanded="false" aria-controls="room-details" title="Voir le code et les liens de la salle">
+            <span id="room-emoji" class="room-emoji" aria-hidden="true">🔒</span>
+            <span class="room-name-wrap">
+              <span id="room-label" class="room-name">Salle sécurisée</span>
+            </span>
+            <span class="room-chevron" aria-hidden="true">›</span>
+          </button>
+          <button id="copy-link-btn" class="room-link-icon" type="button" aria-label="Copier le lien d'invitation" title="Copier le lien d'invitation (code inclus)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M10 13a5 5 0 0 0 7.07 0l2-2a5 5 0 0 0-7.07-7.07l-1.1 1.1"></path>
+              <path d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1.1-1.1"></path>
+            </svg>
+          </button>
+          <button id="room-hangup-btn" class="room-hangup-btn" type="button" aria-label="Raccrocher (quitter l'appel)" title="Raccrocher (quitter l'appel)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 9c-1.6 0-3.1.3-4.5.8v2.7c0 .4-.2.7-.6.8-1.1.4-2.1 1-3 1.7-.2.2-.4.2-.6.2-.2 0-.4-.1-.6-.2L.6 12.9c-.2-.2-.3-.4-.3-.6 0-.2.1-.4.3-.6C3.2 9.1 7.3 7.5 12 7.5s8.8 1.6 11.4 4.2c.2.2.3.4.3.6 0 .2-.1.4-.3.6l-2.1 2.1c-.2.2-.4.2-.6.2-.2 0-.4-.1-.6-.2-.9-.7-1.9-1.3-3-1.7-.4-.1-.6-.4-.6-.8V9.8C15.1 9.3 13.6 9 12 9Z"/></svg>
+          </button>
+        </div>
+        <div id="room-details" class="room-details hidden">
+          <p class="room-code-line"><span>Code</span> <code id="room-code-value"></code>
+            <button id="room-lock-btn" class="room-lock-btn" type="button" aria-pressed="false" title="Salle déverrouillée" aria-label="Salle déverrouillée" disabled>
+              <svg class="ui-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-1.9"/></svg>
+            </button>
+            <button id="room-code-reveal" class="code-reveal code-reveal-inline" type="button" aria-label="Afficher le code" aria-pressed="false" title="Afficher le code">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </p>
+          <div class="room-detail-actions">
+            <button id="copy-code-btn" class="btn btn-small" type="button" title="Copier le code de la salle">Copier le code</button>
+            <button id="copy-overlay-link-btn" class="btn btn-small" type="button" title="Copier le lien OBS de tout le groupe">Copier OBS groupe</button>
+            <button id="open-pip-quick-room" class="btn btn-small" type="button" title="Zone des partages dans une fenêtre flottante (picture-in-picture)">PiP</button>
+            <button id="open-share-window-quick-room" class="btn btn-small" type="button" title="Tous les partages dans une nouvelle fenêtre du navigateur">Partages en fenêtre</button>
+            <button id="open-shortcuts-quick" class="btn btn-small" type="button" title="Menu des raccourcis clavier">Raccourcis</button>
+            <button id="open-avatar-strip-window-btn" class="btn btn-small" type="button" title="Afficher les avatars des participants dans une fenêtre séparée">Avatars en fenêtre</button>
+          </div>
+          <button id="leave-btn" class="leave-quiet" type="button" title="Quitter l'appel" aria-label="Quitter l'appel">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.1.3-4.5.8v2.7c0 .4-.2.7-.6.8-1.1.4-2.1 1-3 1.7-.2.2-.4.2-.6.2-.2 0-.4-.1-.6-.2L.6 12.9c-.2-.2-.3-.4-.3-.6 0-.2.1-.4.3-.6C3.2 9.1 7.3 7.5 12 7.5s8.8 1.6 11.4 4.2c.2.2.3.4.3.6 0 .2-.1.4-.3.6l-2.1 2.1c-.2.2-.4.2-.6.2-.2 0-.4-.1-.6-.2-.9-.7-1.9-1.3-3-1.7-.4-.1-.6-.4-.6-.8V9.8C15.1 9.3 13.6 9 12 9Z"/></svg>
+            <span>Quitter l'appel</span>
+          </button>
+        </div>
+        <details class="rail-subsection rail-room-settings" id="room-settings-section" data-rail-section="room-settings">
+          <summary class="rail-section-summary">
+            <span class="rail-section-title">Paramètres de salle</span>
+            <span class="rail-section-chevron" aria-hidden="true">›</span>
+          </summary>
+          <div class="room-settings-body">
+            <div class="room-rename-row">
+              <input id="room-name-input" type="text" maxlength="40" placeholder="Nom de la salle" aria-label="Nom de la salle" autocomplete="off">
+              <button id="room-name-save-btn" class="btn btn-small" type="button" title="Renommer la salle pour tout le monde">Renommer</button>
+            </div>
+            <div class="room-sounds" id="room-sounds-box">
+              <strong>Sons de la salle</strong>
+              <p class="settings-status" id="room-sounds-hint">Le créateur peut remplacer les sons d'origine pour tout le monde (MP3, OGG, WAV… 290 Ko au plus). Ton choix est gardé dans ton profil (champ dédié, pas dans les réglages) et réappliqué quand tu crées une salle.</p>
+              <div class="room-sounds-rows" id="room-sounds-rows"></div>
+              <input id="room-sound-file" class="hidden" type="file" accept="audio/mpeg,audio/ogg,audio/wav,audio/x-wav,audio/webm,audio/mp4,audio/aac,audio/flac">
+              <p id="room-sounds-status" class="settings-status" aria-live="polite"></p>
+            </div>
+          </div>
+        </details>
+      </details>
+
+
+      <details class="rail-section" id="participants-section" data-rail-section="participants" open>
+        <summary class="rail-section-summary">
+          <span class="rail-section-title">Participants <span id="participant-count"></span></span>
+          <span class="rail-section-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="room-rename participant-self-rename">
+          <label for="call-name-input">Mon pseudo dans cet appel</label>
+          <div class="room-rename-row">
+            <input id="call-name-input" type="text" maxlength="20" autocomplete="nickname">
+            <button id="call-name-save-btn" class="btn btn-small" type="button">Modifier</button>
+          </div>
+          <p id="call-name-status" class="settings-status" aria-live="polite"></p>
+        </div>
+        <div id="participants-list" class="participants-list"></div>
+        <details class="rail-subsection rail-call-options" id="call-options-section" data-rail-section="call-options" open>
+          <summary class="rail-section-summary">
+            <span class="rail-section-title">Options d'appel</span>
+            <span class="rail-section-chevron" aria-hidden="true">›</span>
+          </summary>
+          <div id="call-options-body" class="call-options-body">
+        <div class="rail-quick-controls" id="rail-quick-controls" role="group" aria-label="Micro, casque et partage d'écran">
+          <button id="rail-mic-btn" class="ctrl-btn rail-ctrl" type="button" data-proxy="mic-btn" title="Couper le micro" aria-label="Couper le micro" aria-pressed="true">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21H8v2h8v-2h-3v-3.07A7 7 0 0 0 19 11Z"/></svg>
+          </button>
+          <button id="rail-deafen-btn" class="ctrl-btn rail-ctrl" type="button" data-proxy="deafen-btn" title="Couper le son (casque)" aria-label="Couper le son (casque)" aria-pressed="false">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5v-1a7 7 0 0 1 14 0v1h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9Z"/></svg>
+          </button>
+          <button id="rail-hangup-btn" class="rail-ctrl danger" type="button" title="Raccrocher" aria-label="Raccrocher (quitter l'appel)">✕</button>
+          <button id="rail-shares-btn" class="ctrl-btn rail-ctrl" type="button" data-proxy="shares-btn" title="Couper le son des partages (les voix restent audibles)" aria-label="Couper le son des partages" aria-pressed="false">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 4h14v11H3V4Zm2 2v7h10V6H5Zm3 11h4v2H8v-2Zm11-9.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2L19 7.5Zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4Z"/></svg>
+          </button>
+          <button id="rail-cam-btn" class="ctrl-btn rail-ctrl hidden" type="button" data-proxy="cam-btn" title="Activer la caméra" aria-label="Activer la caméra" aria-pressed="false">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v2.1l4-2.4v10.6l-4-2.4V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v10h11V7Z"/></svg>
+          </button>
+          <button id="rail-screen-btn" class="ctrl-btn rail-ctrl" type="button" data-proxy="screen-btn" title="Partager un écran ou une fenêtre" aria-label="Partager un écran ou une fenêtre" aria-pressed="false">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 4h18v13H3V4Zm2 2v9h14V6H5Zm5 13h4v2h-4v-2Zm-2 3h8v-1H8v1Z"/></svg>
+          </button>
+        </div>
+          </div>
+        </details>
+      </details>
+
+      <details class="rail-section rail-chat" id="chat-section" data-rail-section="chat" open>
+        <summary class="rail-section-summary">
+          <span class="rail-section-title">Chat</span>
+          <span id="chat-unread" class="chat-unread hidden" aria-label="Messages non lus">0</span>
+          <span class="rail-section-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="chat-panel">
+          <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Messages du chat"></div>
+          <p id="chat-empty" class="chat-empty">Aucun message pour le moment.</p>
+          <p id="chat-status" class="chat-status" aria-live="polite"></p>
+          <div class="chat-target-row hidden" id="chat-whisper-row">
+            <span id="chat-whisper-label" class="chat-whisper-label" aria-live="polite"></span>
+            <select id="chat-target" class="hidden" aria-label="Destinataire du message">
+              <option value="">Tout le monde</option>
+            </select>
+            <button type="button" id="chat-whisper-cancel" class="chat-whisper-cancel" title="Revenir au chat de salle" aria-label="Revenir au chat de salle">✕</button>
+          </div>
+          <form id="chat-form" class="chat-form">
+            <button id="chat-journal-btn" class="chat-image-btn chat-journal-btn" type="button" title="Télécharger le journal du chat (.txt)" aria-label="Télécharger le journal du chat">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>
+            </button>
+            <button id="chat-image-btn" class="chat-image-btn" type="button" title="Joindre un fichier ou une image" aria-label="Joindre un fichier ou une image">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M21.44 11.05 12.25 20.24a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+              </svg>
+            </button>
+            <input id="chat-image-input" class="hidden" type="file">
+            <input id="chat-input" type="text" maxlength="500" placeholder="Écrire un message…" autocomplete="off" aria-label="Message à envoyer">
+            <button id="chat-send-btn" type="submit" class="chat-send-btn" title="Envoyer" aria-label="Envoyer le message">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M22 2 11 13"></path>
+                <path d="M22 2 15 22l-4-9-9-4 20-7Z"></path>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </details>
+
+      <details class="rail-section rail-reactive" id="reactive-section" data-rail-section="reactive" open>
+        <summary class="rail-section-summary">
+          <span class="rail-section-title">Reactive image</span>
+          <span class="rail-section-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="settings-reactive" id="settings-reactive">
+          <button type="button" class="btn btn-primary btn-small avatar-preset-window settings-reactive-open" id="settings-reactive-open">Paramètre Reactive image</button>
+          <div id="settings-avatar-preset-dropdown" class="preset-dropdown" data-preset-dropdown>
+            <button type="button" class="preset-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Choisir le preset d'avatars actif">
+              <span class="preset-dropdown-current">Aucun preset</span>
+              <span class="preset-dropdown-caret" aria-hidden="true">▾</span>
+            </button>
+            <ul class="preset-dropdown-list" role="listbox" aria-label="Presets d'avatars" hidden></ul>
+          </div>
+          <div id="settings-avatar-preset-grid" class="avatar-preset-grid" role="group" aria-label="Presets d'avatars" hidden></div>
+        </div>
+      </details>
+
+      <details class="rail-section rail-settings" id="settings-section" data-rail-section="settings" open>
+        <summary class="rail-section-summary">
+          <span class="rail-section-title">Réglages</span>
+          <span class="rail-section-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="rail-settings-body">
+          <details class="settings-panel screen-settings" data-settings-section="display">
+            <summary>
+              <span>Affichage</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <label class="setting-option" for="whiteboard-enabled"><input type="checkbox" id="whiteboard-enabled"> Tableau blanc</label>
+            <label class="setting-option" for="scene-button-enabled"><input type="checkbox" id="scene-button-enabled"> Scène partagée (afficher le bouton)</label>
+            <h4 class="settings-subtitle">Pseudos et contours</h4>
+            <label class="setting-option pseudo-toggle" for="show-pseudonyms">
+              <input type="checkbox" id="show-pseudonyms" checked>
+              Afficher les pseudos
+            </label>
+            <label class="setting-option pseudo-toggle" for="show-speaking-outline">
+              <input type="checkbox" id="show-speaking-outline" checked>
+              Contour de parole (à la couleur de chacun)
+            </label>
+            <label class="setting-option pseudo-toggle" for="show-share-borders">
+              <input type="checkbox" id="show-share-borders" checked>
+              Bordures colorées des partages (couleur de chacun)
+            </label>
+            <h4 class="settings-subtitle">Ce qui est affiché</h4>
+            <label class="setting-option pseudo-toggle" for="show-own-share">
+              <input type="checkbox" id="show-own-share" checked>
+              Voir mon propre partage dans la scène
+            </label>
+            <label class="setting-option pseudo-toggle" for="show-avatar-strip">
+              <input type="checkbox" id="show-avatar-strip" checked>
+              Avatars des participants
+            </label>
+            <label class="setting-option pseudo-toggle" for="show-shares">
+              <input type="checkbox" id="show-shares" checked>
+              Partages d'écran
+            </label>
+            <div class="settings-slot" id="slot-display-visible"></div>
+            <h4 class="settings-subtitle">Boutons sur les partages</h4>
+            <div class="settings-slot" id="slot-display-tools"></div>
+            <h4 class="settings-subtitle">Animations et performances</h4>
+            <label class="setting-option pseudo-toggle" for="local-anim-speech-off">
+              <input type="checkbox" id="local-anim-speech-off">
+              Couper chez moi les animations de parole (mon écran seulement)
+            </label>
+            <label class="setting-option pseudo-toggle" for="local-anim-idle-off">
+              <input type="checkbox" id="local-anim-idle-off">
+              Couper chez moi les animations d'inactivité (mon écran seulement)
+            </label>
+            <label class="setting-option pseudo-toggle" for="eco-mode">
+              <input type="checkbox" id="eco-mode">
+              Mode éco (qualité et images/s au plus bas, animations coupées)
+            </label>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="pip">
+            <summary>
+              <span>Image dans l'image (PiP)</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <button type="button" class="btn btn-secondary" id="open-pip-quick" title="Zone des partages dans une fenêtre flottante (picture-in-picture)">Ouvrir le PiP</button>
+            <button type="button" class="btn btn-secondary" id="open-share-window-quick" title="Tous les partages dans une nouvelle fenêtre du navigateur">Partages en nouvelle fenêtre</button>
+            <div class="settings-slot" id="slot-pip"></div>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="tools">
+            <summary>
+              <span>Raccourcis et OBS</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <button type="button" class="btn btn-secondary" id="open-shortcuts-menu">Menu des raccourcis clavier…</button>
+            <label class="setting-option" for="obs-layout">
+              Avatars OBS du groupe :
+              <select id="obs-layout">
+                <option value="row">Tous sur une seule ligne</option>
+                <option value="wrap">Retour à la ligne automatique</option>
+              </select>
+            </label>
+            <p class="settings-status">Le choix de disposition est repris dans le lien « Copier OBS groupe » ; les liens déjà collés dans OBS sont sur une seule ligne par défaut.</p>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="sounds">
+            <summary>
+              <span>Sons</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <label class="setting-option pseudo-toggle" for="presence-sounds-enabled">
+            <input type="checkbox" id="presence-sounds-enabled" checked>
+            Sons d'arrivée et de départ
+          </label>
+            <label class="setting-option presence-sound-volume" for="presence-sound-volume">
+            Volume des sons
+            <input type="range" id="presence-sound-volume" min="0" max="100" step="5" value="50">
+          </label>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="chat-look">
+            <summary>
+              <span>Chat : apparence, son et notifications</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="chat-prefs">
+              <h4 class="settings-subtitle">Position et tailles</h4>
+              <label class="chat-pref-row" for="chat-pref-side">
+                <span>Position du chat</span>
+                <select id="chat-pref-side">
+                  <option value="left">Dans le rail de gauche</option>
+                  <option value="right">Rail à droite (repliable)</option>
+                  <option value="off">Aucun (chat masqué)</option>
+                </select>
+              </label>
+              <label class="setting-option pseudo-toggle" for="chat-pref-right">
+                <input type="checkbox" id="chat-pref-right">
+                Afficher le chat à droite (colonne repliable)
+              </label>
+              <div class="settings-slot" id="slot-chat-display"></div>
+              <label class="chat-pref-row" for="chat-pref-gif-size">
+                <span>Taille des GIF et emotes</span>
+                <select id="chat-pref-gif-size">
+                  <option value="small">Petite</option>
+                  <option value="medium">Moyenne</option>
+                  <option value="large">Grande</option>
+                  <option value="xlarge">Très grande</option>
+                </select>
+              </label>
+              <label class="chat-pref-row" for="chat-pref-name-size">
+                <span>Taille des pseudos <output id="chat-pref-name-size-value"></output></span>
+                <input type="range" id="chat-pref-name-size" min="9" max="20" step="1" value="11">
+              </label>
+              <label class="chat-pref-row" for="chat-pref-emote-size">
+                <span>Taille des emotes dans une phrase <output id="chat-pref-emote-size-value"></output></span>
+                <input type="range" id="chat-pref-emote-size" min="24" max="96" step="4" value="40">
+              </label>
+              <label class="chat-pref-row" for="chat-pref-avatar-size">
+                <span>Taille des avatars du chat <output id="chat-pref-avatar-size-value"></output></span>
+                <input type="range" id="chat-pref-avatar-size" min="14" max="48" step="2" value="24">
+              </label>
+              <label class="chat-pref-row" for="chat-pref-font">
+                <span>Ma police d'écriture</span>
+                <select id="chat-pref-font">
+                  <option value="default">Par défaut</option>
+                  <option value="serif">Élégante (Georgia)</option>
+                  <option value="rounded">Arrondie (Trebuchet)</option>
+                  <option value="comic">Ludique (Comic)</option>
+                  <option value="script">Manuscrite</option>
+                  <option value="mono">Code (Consolas)</option>
+                  <option value="typewriter">Machine à écrire</option>
+                  <option value="impact">Titre (Impact)</option>
+                </select>
+              </label>
+              <div class="chat-pref-row chat-pref-fonts" id="chat-pref-fonts-row">
+                <button type="button" class="btn btn-small" id="chat-pref-load-fonts" title="Liste les polices installées sur cet ordinateur (le navigateur demande l'autorisation)">Mes polices installées…</button>
+                <span class="chat-pref-hint" id="chat-pref-fonts-note">Les autres ne voient ta police que s'ils l'ont aussi installée.</span>
+              </div>
+              <label class="chat-pref-row" for="chat-pref-color">
+                <span>Ma couleur de texte</span>
+                <span class="chat-pref-color-wrap">
+                  <input type="color" id="chat-pref-color" value="#9fc8f5">
+                  <button type="button" class="btn btn-small" id="chat-pref-color-reset" title="Revenir à la couleur automatique">Auto</button>
+                </span>
+              </label>
+              <p class="chat-pref-preview" id="chat-pref-preview">Aperçu : voilà comment les autres verront mes messages.</p>
+              <label class="setting-option pseudo-toggle" for="chat-pref-avatars">
+                <input type="checkbox" id="chat-pref-avatars" checked>
+                Afficher les avatars devant les pseudos
+              </label>
+              <label class="setting-option pseudo-toggle" for="chat-pref-sound">
+                <input type="checkbox" id="chat-pref-sound" checked>
+                Son à chaque nouveau message
+              </label>
+              <label class="chat-pref-row" for="chat-pref-sound-volume">
+                <span>Volume du son des messages</span>
+                <input type="range" id="chat-pref-sound-volume" min="0" max="100" step="5" value="50">
+              </label>
+              <label class="setting-option pseudo-toggle" for="chat-pref-anim">
+                <input type="checkbox" id="chat-pref-anim" checked>
+                Petite animation quand un message arrive
+              </label>
+              <label class="chat-pref-row" for="chat-pref-toasts">
+                <span>Notifications de message</span>
+                <select id="chat-pref-toasts">
+                  <option value="auto">Quand le chat n'est pas visible</option>
+                  <option value="always">Toujours</option>
+                  <option value="off">Jamais</option>
+                </select>
+              </label>
+              <label class="chat-pref-row" for="chat-pref-pip">
+                <span>Chat dans le picture-in-picture</span>
+                <select id="chat-pref-pip">
+                  <option value="toast">Notifications (recommandé)</option>
+                  <option value="window">Fenêtre repliable</option>
+                  <option value="off">Rien</option>
+                </select>
+              </label>
+              <div class="chat-pref-actions">
+                <button type="button" class="btn btn-small" id="chat-journal-txt">Exporter le journal (.txt)</button>
+                <button type="button" class="btn btn-small" id="chat-journal-json">Exporter le journal (.json)</button>
+                <button type="button" class="btn btn-small" id="chat-pref-test-sound">Tester le son</button>
+                <button type="button" class="btn btn-small" id="chat-detach-btn" title="Sortir le chat dans une fenêtre séparée, comme les avatars">Chat en fenêtre</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="devices">
+            <summary>
+              <span>Périphériques d'entrée et sortie</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <label for="audio-device-select">Microphone</label>
+            <select id="audio-device-select">
+              <option value="">Microphone par défaut</option>
+            </select>
+            <label for="speaker-select">Haut-parleur (sortie audio)</label>
+            <select id="speaker-select">
+              <option value="">Haut-parleur par défaut</option>
+            </select>
+            <label class="setting-option" for="device-auto-switch">
+              <input type="checkbox" id="device-auto-switch" checked>
+              Basculer automatiquement sur un périphérique qui vient d'être branché
+            </label>
+            <label class="setting-option" for="device-system-notify">
+              <input type="checkbox" id="device-system-notify">
+              Prévenir par notification système si un micro ou un casque est débranché alors que l'onglet est en arrière-plan
+            </label>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="camera">
+            <summary>
+              <span>Caméra</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <label class="setting-option" for="camera-feature-enabled">
+              <input type="checkbox" id="camera-feature-enabled">
+              Activer la caméra (ajoute l'icône caméra à côté de micro et casque, et affiche les caméras des autres)
+            </label>
+            <label for="camera-device-select">Caméra</label>
+            <select id="camera-device-select">
+              <option value="__default__">Caméra par défaut</option>
+              <option value="__off__">Caméra désactivée</option>
+            </select>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="mic-filters">
+            <summary>
+              <span>Filtres du microphone</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <label class="setting-option" for="echo-cancellation">
+              <input type="checkbox" id="echo-cancellation" checked>
+              Annulation de l'écho
+            </label>
+            <label class="setting-option" for="noise-suppression">
+              <input type="checkbox" id="noise-suppression" checked>
+              Réduction du bruit
+            </label>
+            <label class="setting-option" for="auto-gain-control">
+              <input type="checkbox" id="auto-gain-control" checked>
+              Normalisation automatique de mon micro (envoi)
+            </label>
+            <label class="setting-option" for="noise-gate-enabled">
+              <input type="checkbox" id="noise-gate-enabled">
+              Porte de bruit (n'envoie rien sous le seuil)
+            </label>
+            <label class="setting-option noise-gate-threshold" for="noise-gate-threshold">
+              Seuil de la porte
+              <input type="range" id="noise-gate-threshold" min="1" max="60" step="1" value="12">
+              <output id="noise-gate-threshold-value" for="noise-gate-threshold">12</output>
+            </label>
+            <div id="noise-gate-meter" class="voice-meter" role="meter" aria-label="Niveau du microphone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span id="noise-gate-meter-fill" class="voice-meter-fill"></span>
+            </div>
+            <p id="audio-settings-status" class="settings-status" aria-live="polite"></p>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="share-quality">
+            <summary>
+              <span>Qualité de mon partage</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="screen-settings-controls">
+              <h4 class="settings-subtitle">Qualité de mon partage (envoi)</h4>
+              <label for="screen-resolution">Résolution maximale</label>
+              <select id="screen-resolution">
+                <option value="auto" selected>Auto — s'adapte au débit (défaut)</option>
+                <option value="140">140p — très économe</option>
+                <option value="240">240p — économe</option>
+                <option value="360">360p</option>
+                <option value="540">540p — économe</option>
+                <option value="720">720p</option>
+                <option value="1080">1080p</option>
+              </select>
+              <label for="screen-frame-rate">Images par seconde maximales</label>
+              <select id="screen-frame-rate">
+                <option value="auto" selected>Auto — s'adapte au débit (défaut)</option>
+                <option value="1">1 FPS — minimum</option>
+                <option value="6">6 FPS — très économe</option>
+                <option value="10">10 FPS — économe</option>
+                <option value="15">15 FPS — économe</option>
+                <option value="24">24 FPS</option>
+                <option value="30">30 FPS</option>
+                <option value="60">60 FPS</option>
+              </select>
+            </div>
+            <div class="settings-slot" id="slot-share-audio"></div>
+            <p id="screen-share-status" class="settings-status" aria-live="polite"></p>
+            <details class="rail-subsection return-quality-sub" data-settings-section="return-quality">
+              <summary>
+                <span>Qualité de mon retour</span>
+                <span class="settings-chevron" aria-hidden="true">›</span>
+              </summary>
+              <div class="screen-settings-controls">
+                <h4 class="settings-subtitle">Ce que je vois de mon partage (aussi réglable au survol de mon retour)</h4>
+                <label for="return-share-quality">Résolution du retour</label>
+              <select id="return-share-quality" title="Ne change que l'aperçu de ton propre partage ; ce que les autres reçoivent ne bouge pas.">
+                <option value="auto" selected>Auto (comme l'envoi)</option>
+                <option value="720">720p</option>
+                <option value="540">540p</option>
+                <option value="360">360p</option>
+                <option value="240">240p</option>
+                <option value="140">140p</option>
+              </select>
+              <label for="return-share-fps">Fluidité du retour</label>
+              <select id="return-share-fps" title="Ne change que l'aperçu de ton propre partage.">
+                <option value="auto" selected>Auto</option>
+                <option value="1">1 FPS</option>
+                <option value="6">6 FPS</option>
+                <option value="10">10 FPS</option>
+                <option value="15">15 FPS</option>
+                <option value="24">24 FPS</option>
+                <option value="30">30 FPS</option>
+              </select>
+              </div>
+            </details>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="received-quality">
+            <summary>
+              <span>Qualité du partage des participants</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="screen-settings-controls">
+              <h4 class="settings-subtitle">Qualité du partage des participants (réception)</h4>
+              <label for="received-share-quality">Résolution reçue de tous les partages</label>
+              <select id="received-share-quality" title="S'applique d'un coup à tous les partages des autres participants, y compris ceux qui démarreront ensuite. Chaque tuile reste réglable à part.">
+                <option value="auto" selected>Auto</option>
+                <option value="1080">1080p</option>
+                <option value="720">720p</option>
+                <option value="540">540p</option>
+                <option value="360">360p</option>
+                <option value="240">240p</option>
+                <option value="140">140p</option>
+              </select>
+              <label for="received-share-fps">Fluidité reçue de tous les partages</label>
+              <select id="received-share-fps" title="S'applique d'un coup à tous les partages des autres participants.">
+                <option value="auto" selected>Auto</option>
+                <option value="1">1 FPS</option>
+                <option value="6">6 FPS</option>
+                <option value="10">10 FPS</option>
+                <option value="15">15 FPS</option>
+                <option value="24">24 FPS</option>
+                <option value="30">30 FPS</option>
+                <option value="60">60 FPS</option>
+              </select>
+            </div>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="scene-green">
+            <summary>
+              <span>Fond vert</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="screen-settings-controls">
+              <label class="setting-option" for="scene-green-enabled">
+                <input type="checkbox" id="scene-green-enabled">
+                Fond vert de scène (pour OBS)
+              </label>
+              <label for="scene-green-color">Couleur du fond vert</label>
+              <input type="color" id="scene-green-color" value="#00b140" title="Choisis le vert utilisé par OBS pour la transparence">
+              <label class="setting-option" for="scene-mode" hidden>
+                <input type="checkbox" id="scene-mode">
+                Mode scène : masquer le rail, les réglages et la bande d'avatars
+              </label>
+              <label for="chroma-threshold">Retrait du fond vert des partages : seuil <output id="chroma-threshold-value" for="chroma-threshold">42</output></label>
+              <input type="range" id="chroma-threshold" min="0" max="100" step="1" value="42">
+              <label for="chroma-smoothness">Lissage du bord <output id="chroma-smoothness-value" for="chroma-smoothness">18</output></label>
+              <input type="range" id="chroma-smoothness" min="0" max="100" step="1" value="18">
+              <p class="settings-status">Sur chaque partage, le bouton « Fond vert » retire la couleur choisie chez toi (le flux envoyé n'est pas modifié). Le mode scène se choisit dans le lanceur ; la touche Échap le quitte.</p>
+            </div>
+          </details>
+
+          <details class="settings-panel screen-settings" data-settings-section="profile">
+            <summary>
+              <span>Sauvegarde</span>
+              <span class="settings-chevron" aria-hidden="true">›</span>
+            </summary>
+            <p id="profile-sync-state" class="settings-status profile-state" aria-live="polite"></p>
+            <div class="profile-controls">
+              <button type="button" class="btn btn-secondary btn-mini" id="profile-link">Retrouver</button>
+              <button type="button" class="btn btn-secondary btn-mini" id="profile-create">Créer</button>
+              <button type="button" class="btn btn-secondary btn-mini" id="profile-authorize" hidden>Autoriser l’écriture</button>
+              <button type="button" class="btn btn-secondary btn-mini" id="profile-sync-now" hidden>Sauvegarder</button>
+              <button type="button" class="btn btn-secondary btn-mini" id="profile-unlink" hidden>Dissocier</button>
+            </div>
+            <div class="profile-reset-row">
+              <button type="button" class="btn btn-mini btn-reset-quiet" id="settings-reset">Réinitialiser</button>
+            </div>
+            <p id="profile-status" class="settings-status profile-state" aria-live="polite"></p>
+          </details>
+          <p class="build-info call-build-info" data-build-info aria-live="polite"></p>
+        </div>
+      </details>
+    </aside>
+    <div class="rail-resizer" id="rail-resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionner le rail" title="Glisser pour redimensionner · double-clic pour réinitialiser" tabindex="0"></div>
+
+    <main class="call-main">
+      <p id="media-status" class="call-toast" aria-live="polite"><span id="media-status-text"></span><button type="button" id="media-status-close" class="call-toast-close" aria-label="Fermer le message" title="Fermer le message" hidden>✕</button></p>
+      <section class="screen-share-panel" aria-label="Partages d'écran">
+        <div id="share-stage" class="share-stage">
+          <p class="share-placeholder">Glisse et redimensionne les partages ici.</p>
+          <div id="video-grid" class="screen-share-grid" aria-live="polite"></div>
+          <div id="local-shares" class="local-shares" aria-live="polite"></div>
+          <div id="hidden-shares-tray" class="hidden-shares-tray hidden" aria-label="Partages masqués"></div>
+          <button id="whiteboard-btn" class="share-board-btn" type="button" title="Tableau blanc" aria-label="Tableau blanc" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v2m-4 3 4-3 4 3M8 12l2.5-3 2 2L16 8"/></svg></button>
+          <button id="optimize-shares-btn" class="share-optimize-btn" type="button" title="Réorganiser les partages selon leur priorité" aria-label="Réorganiser les partages selon leur priorité">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="3" y="3" width="8" height="8" rx="1"></rect>
+              <rect x="13" y="3" width="8" height="8" rx="1"></rect>
+              <rect x="3" y="13" width="8" height="8" rx="1"></rect>
+              <rect x="13" y="13" width="8" height="8" rx="1"></rect>
+            </svg>
+          </button>
+        </div>
+      </section>
+      <section class="avatar-panel" aria-label="Participants et avatars">
+        <div id="avatar-resizer" class="avatar-resizer" role="separator" aria-orientation="horizontal" aria-label="Redimensionner la barre d'avatars" title="Glisser vers le haut ou le bas pour redimensionner · double-clic pour réinitialiser" tabindex="0"></div>
+        <button id="avatar-strip-window-btn" class="avatar-strip-window-btn" type="button" title="Ouvrir la bande d'avatars dans une fenêtre" aria-label="Ouvrir la bande d'avatars dans une fenêtre">⧉</button>
+        <div id="avatar-strip" class="avatar-strip">
+          <div class="video-tile avatar-tile" id="local-tile">
+            <div id="local-avatar-fallback" class="avatar-fallback">Avatar</div>
+            <img id="local-avatar" class="avatar-view hidden" alt="Ton avatar">
+            <video id="local-video" class="hidden" autoplay muted playsinline></video>
+            <span class="video-label" id="local-label">Toi</span>
+            <div class="video-controls">
+              <button id="mic-btn" class="ctrl-btn active" type="button" title="Couper le micro" aria-label="Couper le micro" aria-pressed="true">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21H8v2h8v-2h-3v-3.07A7 7 0 0 0 19 11Z"/></svg>
+              </button>
+              <button id="deafen-btn" class="ctrl-btn active" type="button" title="Couper le son (casque)" aria-label="Couper le son (casque)" aria-pressed="false">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5v-1a7 7 0 0 1 14 0v1h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9Z"/></svg>
+              </button>
+              <button id="shares-btn" class="ctrl-btn active" type="button" title="Couper le son des partages (les voix restent audibles)" aria-label="Couper le son des partages" aria-pressed="false">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 4h14v11H3V4Zm2 2v7h10V6H5Zm3 11h4v2H8v-2Zm11-9.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2L19 7.5Zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4Z"/></svg>
+              </button>
+              <button id="cam-btn" class="ctrl-btn" type="button" title="Activer la caméra" aria-label="Activer la caméra" aria-pressed="false">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v2.1l4-2.4v10.6l-4-2.4V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v10h11V7Z"/></svg>
+                <span class="ctrl-label">Caméra</span>
+              </button>
+              <button id="screen-btn" class="ctrl-btn" type="button" title="Partager un écran ou une fenêtre" aria-label="Partager un écran ou une fenêtre" aria-pressed="false">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 4h18v13H3V4Zm2 2v9h14V6H5Zm5 13h4v2h-4v-2Zm-2 3h8v-1H8v1Z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <nav id="mobile-bar" class="mobile-bar" aria-label="Contrôles de l'appel">
+    <button id="mobile-mic-btn" class="ctrl-btn rail-ctrl" type="button" data-proxy="mic-btn" title="Couper le micro" aria-label="Couper le micro" aria-pressed="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21H8v2h8v-2h-3v-3.07A7 7 0 0 0 19 11Z"/></svg></button>
+    <button id="mobile-deafen-btn" class="ctrl-btn rail-ctrl" type="button" data-proxy="deafen-btn" title="Couper les voix (casque)" aria-label="Couper les voix (casque)" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5v-1a7 7 0 0 1 14 0v1h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9Z"/></svg></button>
+    <button id="mobile-shares-btn" class="ctrl-btn rail-ctrl" type="button" data-proxy="shares-btn" title="Couper le son des partages" aria-label="Couper le son des partages" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 4h14v11H3V4Zm2 2v7h10V6H5Zm3 11h4v2H8v-2Zm11-9.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2L19 7.5Zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4Z"/></svg></button>
+    <button id="mobile-cam-btn" class="ctrl-btn rail-ctrl hidden" type="button" data-proxy="cam-btn" title="Activer la caméra" aria-label="Activer la caméra" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v2.1l4-2.4v10.6l-4-2.4V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v10h11V7Z"/></svg></button>
+    <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" title="Participants, chat et réglages" aria-label="Participants, chat et réglages" aria-expanded="false" aria-controls="call-rail"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button id="mobile-hangup-btn" class="ctrl-btn mobile-hangup" type="button" data-hangup="true" title="Quitter l'appel" aria-label="Quitter l'appel"></button>
+  </nav>
+</div>
+
+<div id="local-avatar-settings-source" class="hidden" aria-hidden="true">
+  <details id="local-avatar-settings" class="settings-panel call-avatar-settings">
+    <summary>Avatar réactif</summary>
+    <div class="voice-sensitivity">
+      <label class="voice-sensitivity-label" for="voice-sensitivity">
+        <span>Sensibilité de détection vocale</span>
+        <output id="voice-sensitivity-value" for="voice-sensitivity">50</output>
+      </label>
+      <input id="voice-sensitivity" type="range" min="0" max="100" step="1" value="50">
+      <label class="voice-sensitivity-label" for="voice-release">
+        <span>Latence d'extinction du contour et de l'avatar</span>
+        <output id="voice-release-value" for="voice-release">360 ms</output>
+      </label>
+      <input id="voice-release" type="range" min="100" max="1000" step="20" value="360">
+      <div id="voice-meter" class="voice-meter" role="meter" aria-label="Niveau du microphone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="voice-meter-fill" class="voice-meter-fill"></span>
+      </div>
+      <p class="voice-hint">Plus la valeur est haute, plus les sons faibles déclenchent l'avatar.</p>
+    </div>
+    <div id="call-avatar-anim-slot" class="call-avatar-anim-slot"></div>
+    <div class="avatar-presets">
+      <label class="avatar-preset-label" for="call-avatar-preset-select">Preset d'avatars</label>
+      <select id="call-avatar-preset-select" class="avatar-preset-select" aria-label="Preset d'avatars dans l'appel"></select>
+      <div class="avatar-preset-actions">
+        <button type="button" class="btn btn-secondary avatar-preset-new">Nouveau</button>
+        <button type="button" class="btn btn-secondary avatar-preset-rename">Renommer</button>
+        <button type="button" class="btn btn-secondary avatar-preset-delete">Supprimer</button>
+        <button type="button" class="btn btn-secondary avatar-preset-window">Paramètre Reactive image</button>
+      </div>
+      <p class="avatar-preset-hint">Original local, proxy 1000 × 1000 aux pairs. Raccourcis : à définir dans la fenêtre des presets.</p>
+    </div>
+    <div class="avatar-file-settings">
+      <label for="call-avatar-idle-input">Image/GIF au repos (silencieux)</label>
+      <input id="call-avatar-idle-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+      <button type="button" id="call-avatar-idle-emote" class="btn btn-small">Utiliser une emote…</button>
+      <label for="call-avatar-talking-input">Image/GIF quand tu parles</label>
+      <input id="call-avatar-talking-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+      <button type="button" id="call-avatar-talking-emote" class="btn btn-small">Utiliser une emote…</button>
+    </div>
+    <div class="avatar-previews">
+      <img id="call-avatar-idle-preview" alt="Aperçu de l'avatar au repos" class="hidden">
+      <img id="call-avatar-talking-preview" alt="Aperçu de l'avatar parlant" class="hidden">
+    </div>
+    <p id="call-avatar-status" class="settings-status" aria-live="polite"></p>
+  </details>
+</div>
+
+<script src="/vendor/socket.io.min.js"></script>
+<div id="shortcuts-modal" class="shortcuts-modal hidden" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+  <div class="shortcuts-panel">
+    <div class="shortcuts-head">
+      <h2 id="shortcuts-title">Raccourcis clavier</h2>
+      <button type="button" class="btn btn-secondary" id="shortcuts-close" aria-label="Fermer">Fermer</button>
+    </div>
+    <p class="shortcuts-hint">Clique sur « Définir » puis appuie sur la combinaison (Échap annule). Les raccourcis ne marchent que si l'onglet est au premier plan et hors saisie de texte.</p>
+    <div id="shortcuts-list" class="shortcuts-list"></div>
+  </div>
+</div>
+<script src="avatar-anim.js"></script>
+<script src="room-sounds.js"></script>
+<script src="room-sounds-store.js"></script>
+<script src="avatar-bg.js"></script>
+<script src="avatar-shortcuts.js"></script>
+<script src="avatar-folders.js"></script>
+<script src="avatar-temp.js"></script>
+<script src="avatar-anim-compress.js"></script>
+<script src="shortcuts-menu.js"></script>
+<script src="emote-avatar.js"></script>
+<script src="chat-journal.js"></script>
+<script src="chroma-key.js"></script>
+<script src="obs-drop.js"></script>
+<script src="avatar-store.js"></script>
+<script src="profile-sync.js"></script>
+<script src="client.js"></script>
+<script src="home-states.js"></script>
+<script src="mic-filters.js"></script>
+<script src="whiteboard.js"></script>
+<script src="share-tools.js"></script>
+<script src="scene-output.js"></script>
+  <script src="scene.js"></script>
+<script src="sandbox.js"></script>
+<script src="mobile.js"></script>
+<script src="chat-tools.js"></script>
+</body>
+</html>

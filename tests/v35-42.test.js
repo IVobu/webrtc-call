@@ -1,0 +1,10 @@
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const assert = require("assert");
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const mic = read("public/mic-filters.js");
+assert(mic.includes('slider.max = "200"') && mic.includes("wrtcGate") && mic.includes("wrtcTap"), "volume et porte douce");
+assert(read("public/client.js").includes("track.wrtcGate(micGateClosed)"));
+assert(read("public/sandbox.js").includes('"sbx-more"'), "barre compacte");
+console.log("v35-42.test.js OK");

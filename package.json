@@ -1,0 +1,22 @@
+{
+  "name": "webrtc-call",
+  "version": "36.21.0",
+  "description": "Application d'appel P2P WebRTC avec partage d'ecran",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/media-features.test.js && node tests/room-reconnect.test.js && node tests/avatar-anim-compress.test.js && node tests/avatar-shortcuts.test.js && node tests/whisper-routing.test.js && node tests/signal-routing.test.js && node tests/avatar-state-images.test.js && node tests/chat-animated.test.js && node tests/eco-profile.test.js && node tests/profile-sync.test.js && node tests/avatar-presets-window.test.js && node tests/session13.test.js && node tests/avatar-folders.test.js && node tests/session17.test.js && node tests/session18.test.js && node tests/session19.test.js && node tests/session20.test.js && node tests/session21.test.js && node tests/session25.test.js && node tests/session26.test.js && node tests/session27.test.js && node tests/session28.test.js && node tests/session29.test.js && node tests/session30.test.js && node tests/session30-server.test.js && node tests/cloudflare-turn.test.js && node tests/session32.test.js && node tests/session33.test.js && node tests/session34.test.js && node tests/profile-server.test.js && node tests/emotes-camera.test.js && node tests/v34-8.test.js && node tests/v34-9.test.js && node tests/v34-10.test.js && node tests/v34-11.test.js && node tests/v34-13.test.js && node tests/v34-14.test.js && node tests/chat-journal.test.js && node tests/chroma-key.test.js && node tests/leave-beacon.test.js && node tests/obs-drag.test.js && node tests/global-shortcuts.test.js && node tests/v35-8.test.js && node tests/v35-31.test.js && node tests/v35-34.test.js && node tests/v35-40.test.js && node tests/v35-42.test.js && node tests/v35-44.test.js && node tests/v35-45.test.js && node tests/v35-46.test.js && node tests/v35-47.test.js && node tests/v35-48.test.js && node tests/versioning.test.js",
+    "test:audio": "node scripts/audio-e2e.js",
+    "verify": "node scripts/verify.js",
+    "manifest": "node scripts/manifest.js",
+    "build:exe": "node scripts/build-exe.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2"
+  },
+  "devDependencies": {
+    "cloudflared": "^0.7.3",
+    "ws": "^8.21.3"
+  }
+}

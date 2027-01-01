@@ -1,0 +1,11 @@
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const assert = require("assert");
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const board = read("public/whiteboard.js");
+assert(board.includes("SIZES = [2, 5, 10, 18, 32]") && board.includes("wb-erase") && board.includes("wb-select"), "outils et tailles");
+assert(board.includes('key === "z"') && board.includes("redoStack"), "annuler / rétablir");
+assert(read("server.js").includes('"set", "del"'), "historique par trait");
+assert(read("public/client.js").includes("ANONYMOUS_DEFAULT_AVATAR_EMOJIS"), "avatars anonymes");
+console.log("v35-46.test.js OK");

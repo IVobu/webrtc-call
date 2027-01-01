@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebRTC Call — Importer mon avatar OBS</title>
+  <style>
+    body { margin: 0; padding: 24px; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; background: #0a1424; color: #dbe8ff; }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 1.3rem; margin: 0 0 6px; }
+    p.hint { color: #8fa6c9; margin: 0 0 18px; }
+    .zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .zone { border: 2px dashed #2b4265; border-radius: 12px; min-height: 220px; display: grid; place-items: center; text-align: center; padding: 12px; background: #101b30; cursor: pointer; }
+    .zone.over { border-color: #4da3ff; background: #12254a; }
+    .zone img { max-width: 100%; max-height: 180px; object-fit: contain; }
+    .zone strong { display: block; margin-bottom: 4px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+    button, .link { border: 1px solid #2b4265; background: #1f5fbf; color: #fff; border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
+    button.secondary { background: transparent; color: #9bb3d6; }
+    #status { margin-top: 12px; min-height: 1.4em; color: #9fc8f5; }
+    code { background: #101b30; padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Importer mon avatar pour OBS</h1>
+  <p class="hint">Glisse un avatar de ta bibliothèque (depuis l'appli) ou une image dans un cadre (ou clique pour choisir un fichier) : l'avatar remplit les deux cadres d'un coup, à sa taille d'origine. Il remplace ton avatar dans <strong>ta</strong> source OBS ; ton lien OBS ne change pas. Sans image « parle », l'image « repos » est utilisée.</p>
+  <p class="hint">Pendant un appel, tu peux aussi glisser une tuile d'avatar de la bande du bas <strong>directement dans OBS</strong> : OBS crée une source navigateur sur cette personne, avec son nom et sa taille. Lance OBS sans privilèges administrateur.</p>
+  <div class="zones">
+    <label class="zone" id="zone-idle" tabindex="0"><span><strong>Repos</strong>Glisse une image ici<br><img id="img-idle" alt="" hidden></span><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
+    <label class="zone" id="zone-talking" tabindex="0"><span><strong>Parle</strong>Glisse une image ici<br><img id="img-talking" alt="" hidden></span><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
+  </div>
+  <div class="row">
+    <button type="button" id="send">Envoyer vers OBS</button>
+    <button type="button" class="secondary" id="clear">Retirer l'import</button>
+    <button type="button" class="secondary" id="copy">Copier mon lien OBS</button>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <p class="hint">Ton lien OBS : <code id="link"></code></p>
+</main>
+<script src="obs-drop.js"></script>
+<script>
+(function () {
+  "use strict";
+  const params = new URLSearchParams(location.hash.replace(/^#/, ""));
+  let key = params.get("follow") || params.get("key") || "";
+  if (!/^[a-f0-9]{16,32}$/.test(key)) { try { key = localStorage.getItem("webrtc-call-obs-id-v1") || ""; } catch (e) { key = ""; } }
+  const status = document.getElementById("status");
+  const linkEl = document.getElementById("link");
+  const pending = { idle: undefined, talking: undefined };
+  if (!/^[a-f0-9]{16,32}$/.test(key)) {
+    status.textContent = "Clé OBS introuvable : ouvre d'abord l'appli dans ce navigateur (adresse habituelle), puis reviens ici.";
+    document.getElementById("send").disabled = true;
+  } else {
+    linkEl.textContent = `${location.origin}/overlay.html#follow=${key}`;
+    fetch(`/api/obs-avatar/${key}`, { cache: "no-store" }).then((r) => r.json()).then((d) => {
+      if (d && d.avatar) { show("idle", d.avatar.idle); show("talking", d.avatar.talking); status.textContent = "Un avatar est déjà importé pour ta source OBS."; }
+    }).catch(() => {});
+  }
+  function show(kind, src) {
+    const img = document.getElementById("img-" + kind);
+    if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
+  }
+  // Réduit les grosses images (PNG / JPEG / WebP fixes) ; les GIF animés légers sont gardés tels quels.
+  // V34.10 : résolution d'origine conservée ; réduction par paliers seulement si l'image dépasse la limite du serveur.
+  function prepare(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Lecture impossible."));
+      reader.onload = () => window.ObsAvatarDrop.fit(String(reader.result)).then((r) => resolve(r.data), reject);
+      reader.readAsDataURL(file);
+    });
+  }
+  async function take(kind, file) {
+    if (!file || !/^image\/(png|jpeg|gif|webp)$/.test(file.type)) { status.textContent = "Format non accepté (PNG, JPEG, GIF ou WebP)."; return; }
+    try { const data = await prepare(file); pending[kind] = data; show(kind, data); status.textContent = "Image prête : clique sur « Envoyer vers OBS »."; }
+    catch (error) { status.textContent = error.message; }
+  }
+  ["idle", "talking"].forEach((kind) => {
+    const zone = document.getElementById("zone-" + kind);
+    const input = zone.querySelector("input");
+    input.addEventListener("change", () => take(kind, input.files[0]));
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("over"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+    zone.addEventListener("dragover", (e) => { if (window.ObsAvatarDrop.hasPayload(e.dataTransfer)) { e.preventDefault(); zone.classList.add("over"); } });
+    zone.addEventListener("drop", async (e) => {
+      e.preventDefault(); zone.classList.remove("over");
+      const payload = window.ObsAvatarDrop.readPayload(e.dataTransfer);
+      if (!payload) { take(kind, e.dataTransfer.files[0]); return; }
+      try {
+        const [idle, talking] = await Promise.all([window.ObsAvatarDrop.fit(payload.idle), window.ObsAvatarDrop.fit(payload.talking)]);
+        pending.idle = idle.data; pending.talking = talking.data; show("idle", idle.data); show("talking", talking.data);
+        status.textContent = `« ${payload.name || "Avatar"} » prêt : clique sur « Envoyer vers OBS ».`;
+      } catch (error) { status.textContent = error.message; }
+    });
+  });
+  async function post(body, ok) {
+    try {
+      const res = await fetch(`/api/obs-avatar/${key}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      status.textContent = data.success ? ok : (data.error || "Échec de l'envoi.");
+      return data.success;
+    } catch (error) { status.textContent = "Serveur injoignable."; return false; }
+  }
+  document.getElementById("send").addEventListener("click", () => {
+    const body = {};
+    if (pending.idle !== undefined) body.idle = pending.idle;
+    if (pending.talking !== undefined) body.talking = pending.talking;
+    if (!Object.keys(body).length) { status.textContent = "Dépose d'abord une image."; return; }
+    post(body, "Avatar envoyé : ta source OBS est à jour.");
+  });
+  document.getElementById("clear").addEventListener("click", async () => {
+    if (await post({ clear: true }, "Import retiré : OBS reprend ton avatar de l'appel.")) { show("idle", ""); show("talking", ""); pending.idle = pending.talking = undefined; }
+  });
+  document.getElementById("copy").addEventListener("click", () => {
+    navigator.clipboard.writeText(linkEl.textContent).then(() => { status.textContent = "Lien copié."; }, () => { status.textContent = "Copie impossible."; });
+  });
+})();
+</script>
+</body>
+</html>

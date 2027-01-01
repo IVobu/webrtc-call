@@ -1,0 +1,80 @@
+Probleme d'import avec certains webp aa.webp par exemple n'affiche rien 
+
+Ressort de la transition doit pouvoir être paramétré aactuellement c'est un zoom mais j'aimerais aussi pouvoir définir un leger mouvement vers le haut comme transition 
+
+Les parametres de l'avatar reactive se base avant l'appel et ne sont pas modifiables après  
+
+raccourcis sans alt sans obligation 
+
+performance de mon partage n'a pas lieu d'éxisté quand qualité de mon partage existe 
+
+avatar fenetre affiche un petit rectangle gris autour de l'avatar enlève le 
+
+Met une icone pour le plein écran 
+
+L'icone pour rangé les partages en bas a gauche
+
+fais qu'on puisse rajouté un avatar pour mute et deafen 
+
+dans la fenetre avatar reactive ajoute la prévisualisation en dessous des images qu'on importe pour savoir laquelle dans quoi 
+
+Quand on est en plein écran les options de survol s'active forcément fait qu'elle ne s'active que si la souris est active 
+
+Option 1FPS
+
+Fais qu'on puisse mettre les fichiers qu'on veut dans le chat ou que ca nous propose 
+
+dans le chat enleve l'option de a qui on envoie le message et rajoute l'icone whisper a coté du participant a coté de coupé et enlève coupé 
+
+Quand on rejoins une salle l'avatar n'apparait pas par défaut 
+
+Y'as des problème de déconnexion subite 
+
+y'as pas le petit oeil a coté de code pour l'affiché 
+
+je comprend pas mode éco pourquoi 
+
+toujours pas l'option de désactivé/masqué les avatar du bas et juste gardé les partages d'écrans 
+
+ce participant a quitté retour au chat de salle ca veut rien dire quand quelqu'un join ou leave affiche un pti texte de qui a join et qui a déco
+
+fait qu'on puisse aussi baissé la qualité de son retour comme celui des autres 
+
+qu'on puisse définir que le bounce soit que quand l'avatar transitionne de inactif a parlé et pas de parlé a inactif
+
+Quand je baisse ma qualité d'envoi elle ne diminue pas pour les autres 
+
+Pouvoir définir les parametre des partage de tout le monde en meme temp au lieu de 1 par 1 
+une option sous qualité de mon partage nommé qualite du partage des participants  (reception)
+
+quand on zoom on peux plus déplacé la fenetre fais que quand on soit en zoom on se déplace avec clic millieu de la souris et qu'on utilise clic gauche pour toujours déplacé la fenetre 
+
+pouvoir rename un stream en cliquant sur son nom uniquement en local
+
+Les webp et gif ne bouge pas dans chat 
+
+PUREMENT BONUS: une fenetre ou on peut rechercher des gifs et les mettre en favoris gif de klipy et une prévisualisation des liens gif
+
+Le cadre bleu fais le plus petit il est coupé par les partages d'écrans en haut ou trouve une solution
+
+rajoute l'icone a coté du pseudo d'un utilisateur pour affiché ou masqué son stream et enelvé l'option en dessous
+
+Limiteur réseau et limiteur CPU (demande du 25 octobre 2026, session 7b) : RETIRÉS en session 13. Seul le mode éco autonome reste (Réglages > Affichage) ; voir docs/ETAT-ET-SUITE.md section 9
+
+Profil automatique (demande du 25 octobre 2026, session 9) : fait, voir docs/ETAT-ET-SUITE.md section « Session 9 »
+
+
+Session 28 (30 octobre 2026) : volume du spectateur conservé, boutons PiP/Réorganiser au-dessus (réglable), couleurs automatiques éloignées, création de salle jamais muette, surveillance du tunnel (1033/1016) : fait, voir docs/ETAT-ET-SUITE.md « Session 28 »
+
+Session 31 (5-6 novembre 2026) : tests `media-features`, `room-reconnect`, `eco-profile` et `session13` corrigés, `scripts/audio-e2e.js` adapté (code de salle masqué, pseudo du chat), documentation mise à jour. `npm test` = 26 suites au vert ; `npm run verify` et `npm run test:audio` passent. Voir docs/ETAT-ET-SUITE.md « Session 31 ».
+
+TODO : mode JDR (demande du 1 janvier 2027), à faire
+- Le MJ a un contrôle absolu sur la scène.
+- Le MJ lie (bind) un utilisateur à un personnage.
+- Le MJ définit des limites de mouvement et restreint la mobilité de chaque personnage selon son choix.
+- Vision dynamique par personnage : il ne voit pas derrière les obstacles (exemple : les arbres d'une forêt).
+- La vision s'actualise selon le décor : quand une porte s'ouvre, le champ de vision s'élargit.
+- Le JDR est un mode à part, au même titre que le mode scène.
+- Banque de sons importés, accessible au MJ, avec deux types de playlists : sons de fond (ambiance) et bruitages.
+- Le MJ peut verrouiller un personnage.
+- Le MJ autorise ou non, pour chaque joueur, le déplacement de son personnage et son orientation (rotation gauche / droite).

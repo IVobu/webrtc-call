@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Que veux-tu partager ?</title>
+<style>body{margin:0;padding:12px;background:#07111f;color:#e6f0ff;font:14px system-ui}#list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}button{background:#101d33;color:inherit;border:1px solid #2b4265;border-radius:8px;padding:6px;cursor:pointer}img{width:100%;display:block;margin-bottom:4px}</style>
+<label><input type="checkbox" id="audio"> Envoyer le son de tout le PC (tes amis peuvent s’entendre en écho)</label><div id="list"></div>
+<script>
+const { ipcRenderer } = require("electron");
+ipcRenderer.on("sources", (_e, sources) => sources.forEach((s) => {
+  const b = document.createElement("button"), img = new Image();
+  img.src = s.thumb; b.append(img, s.name);
+  b.onclick = () => ipcRenderer.send("picked", s.id, document.getElementById("audio").checked);
+  document.getElementById("list").append(b);
+}));
+</script>

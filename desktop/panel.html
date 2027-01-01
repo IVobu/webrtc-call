@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><title>Webrtc Call</title>
+<style>body{margin:0;padding:18px;background:#07111f;color:#e6f0ff;font:14px system-ui}fieldset{border:1px solid #2b4265;border-radius:8px;margin:0 0 10px}label{display:block;padding:3px 0}button{background:#2f7df6;color:#fff;border:0;border-radius:8px;padding:9px 14px;margin:4px 6px 0 0;cursor:pointer}button:disabled{opacity:.4}input:not([type]),input[type=password],textarea{display:block;width:100%;box-sizing:border-box;padding:5px}summary{cursor:pointer;margin-bottom:8px}#link{width:100%;box-sizing:border-box;margin-top:8px;padding:6px}</style>
+<fieldset id="where"><legend>Ouvrir l’appel</legend>
+<label><input type="radio" name="mode" value="app" checked> Dans l’application (le stream suit le jeu)</label>
+<label><input type="radio" name="mode" value="web"> Dans mon navigateur</label></fieldset>
+<fieldset id="access"><legend>Réglages</legend>
+<label><input type="checkbox" id="public" checked> Créer un lien pour mes amis</label>
+<label><input type="checkbox" id="turn" checked> TURN (si ses réglages sont présents)</label></fieldset>
+<details><summary>Options avancées</summary><fieldset>
+<label>Dépôt GitHub (mise à jour)<input id="repo" placeholder="https://github.com/compte/depot"></label>
+<label>Tunnel fixe : adresse<input id="publicUrl" placeholder="https://call.ton-domaine.fr"></label>
+<label>Tunnel fixe : jeton<input id="cloudflaredToken" type="password"></label>
+<label>TURN Cloudflare : Key ID<input id="keyId"></label>
+<label>TURN Cloudflare : API Token<input id="apiToken" type="password"></label>
+<label>TURN manuel (contenu de turn.json)<textarea id="turnJson" rows="4"></textarea></label>
+<label>Clé GIPHY<input id="apiKey" type="password"></label>
+<button id="save">Enregistrer</button> <span id="saved"></span></fieldset></details>
+<div id="status">Prêt.</div>
+<progress id="bar" max="1" value="0" hidden></progress>
+<input id="link" readonly hidden tabindex="-1" aria-hidden="true">
+<button id="start">Démarrer</button><button id="open" disabled>Ouvrir</button><button id="copy" disabled>Copier le lien</button><button id="stop" disabled>Arrêter</button><button id="local" hidden>Passer en local</button>
+<script>
+const { ipcRenderer, clipboard } = require("electron");
+const $ = (id) => document.getElementById(id);
+const mode = () => document.querySelector("[name=mode]:checked").value;
+const options = () => ({ mode: mode(), public: $("public").checked, turn: $("turn").checked });
+$("start").onclick = () => ipcRenderer.send("start", options());
+$("open").onclick = () => ipcRenderer.send("open", mode());
+$("copy").onclick = () => clipboard.writeText($("link").value);
+$("local").onclick = () => ipcRenderer.send("local");
+$("stop").onclick = () => ipcRenderer.send("stop");
+const fields = ["repo", "publicUrl", "cloudflaredToken", "keyId", "apiToken", "turnJson", "apiKey"];
+ipcRenderer.invoke("config-read").then((c) => fields.forEach((f) => { $(f).value = c[f] || ""; }));
+$("save").onclick = async () => {
+  const error = await ipcRenderer.invoke("config-save", Object.fromEntries(fields.map((f) => [f, $(f).value.trim()])));
+  $("saved").textContent = error || "Enregistré. Pris en compte au prochain démarrage.";
+};
+ipcRenderer.on("saved", (_e, o) => {
+  document.querySelector(`[value="${o.mode === "web" ? "web" : "app"}"]`).checked = true;
+  $("public").checked = o.public !== false; $("turn").checked = o.turn !== false;
+});
+ipcRenderer.on("status", (_e, s) => {
+  $("status").textContent = s.text;
+  // La barre avance pendant la préparation (serveur, lien, vérification), puis disparaît.
+  $("bar").hidden = s.state !== "busy";
+  if (s.state === "busy") $("bar").value = s.progress ?? 0;
+  // Le champ du lien ne redevient visible et cliquable qu'une fois le lien vérifié joignable (état "on").
+  const ready = s.state === "on" && !!s.link;
+  $("link").hidden = !ready; $("link").value = ready ? s.link : "";
+  $("link").tabIndex = ready ? 0 : -1;
+  $("start").disabled = s.state !== "off";
+  $("access").disabled = s.state !== "off";
+  $("open").disabled = s.state !== "on";
+  $("stop").disabled = s.state === "off";
+  $("local").hidden = !s.canLocal;
+  $("copy").disabled = !ready;
+});
+</script>
