@@ -1,6 +1,6 @@
 {
   "name": "webrtc-call-desktop",
-  "version": "36.39.0",
+  "version": "37.0.0",
   "description": "Appel vidéo et partage d'écran entre amis",
   "author": "Nobu",
   "main": "main.js",
@@ -49,7 +49,7 @@
     },
     "portable": {
       "artifactName": "Webrtc_Call.exe",
-      "unpackDirName": "WebrtcCall"
+      "unpackDirName": true
     }
   }
 }

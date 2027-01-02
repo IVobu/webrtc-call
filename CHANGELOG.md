@@ -1,5 +1,11 @@
 # CHANGELOG — Webrtc
 
+## V37.0 — 2 janvier 2027
+- Modifié : `desktop/package.json` (`"unpackDirName": true` : chaque lancement de l'exe portable s'extrait dans son propre dossier temporaire `$PLUGINSDIR` au lieu du dossier fixe par build `%TEMP%\WebrtcCall` ; avec electron-builder 26.0.12, une chaîne force ce dossier fixe et `false` ou l'absence de valeur donnent un identifiant de build lui aussi fixe), `desktop/main.js` (la deuxième instance ne lance plus `launch()` : plus de copie du serveur ni de panneau quand une instance tourne déjà), `package.json`, `package-lock.json` (version 37.0.0), `AGENTS.md`, `README.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun. Supprimé : aucun.
+- Corrige : lancer l'exe une deuxième fois pendant qu'une instance tournait vidait le dossier temporaire de l'instance en cours (`RMDir /r` du lanceur portable) ; l'ancienne instance perdait `icudtl.dat` et `resources\server`, et son serveur redémarrait en boucle avec « Invalid file descriptor to ICU data received » (code 2147483651). Voir `app.log` du 2 janvier 2027.
+- Testé : exe Windows reconstruit et lancé (`%TEMP%\nsXXXX.tmp\app` propre à chaque lancement), deuxième instance lancée pendant que la première tourne (dossier de la première intact : `icudtl.dat`, `resources\server`, `locales` ; la deuxième se ferme et nettoie son propre dossier), serveur lancé depuis ce dossier avec `ELECTRON_RUN_AS_NODE` (`/api/version` répond 37.0.0). Non testé : clic sur « Démarrer » dans le panneau, mise à jour automatique depuis une ancienne release.
+
 ## V36.39 — 2 janvier 2027
 - Modifié : `server.js`, `public/watch.js`, `public/style.css` (liste de lecture commune), `tests/v36-30.test.js`, `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
 - Ajouté : aucun. Supprimé : aucun.

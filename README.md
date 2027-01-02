@@ -1,6 +1,6 @@
-# Webrtc V36.39
+# Webrtc V37.0
 
-Version courante : **V36.39** (voir `CHANGELOG.md` : chaque modification, même minime, y est notée avec ses fichiers).
+Version courante : **V37.0** (voir `CHANGELOG.md` : chaque modification, même minime, y est notée avec ses fichiers).
 
 Application d'appel audio/vidéo P2P avec partage d'écran, auto-hébergée sur ta machine.
 

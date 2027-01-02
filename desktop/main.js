@@ -9,7 +9,9 @@ const PORT = 3000, local = `http://localhost:${PORT}`;
 const children = [];
 let panel, win, dir, timer, generation = 0, origin = local, forced = null, follow = null, state = { games: [], launchers: [] };
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// V36.40 : une deuxième instance ne prépare rien et ne copie aucun fichier ; elle rend la main à la première.
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
 app.on("second-instance", () => { const front = win || panel; front?.restore(); front?.focus(); });
 
 function prepare() {
@@ -272,6 +274,8 @@ async function launch() {
   try { panel.webContents.send("saved", JSON.parse(fs.readFileSync(path.join(dir, "panel.json"), "utf8"))); } catch {}
 }
 
-app.whenReady().then(launch); // relance normale ; après une mise à jour, updater.js relance l'exe
-app.on("window-all-closed", () => { if (panel) app.quit(); }); // pas pendant la mise à jour
-app.on("quit", () => children.forEach((c) => c.kill()));
+if (primary) {
+  app.whenReady().then(launch); // relance normale ; après une mise à jour, updater.js relance l'exe
+  app.on("window-all-closed", () => { if (panel) app.quit(); }); // pas pendant la mise à jour
+  app.on("quit", () => children.forEach((c) => c.kill()));
+}

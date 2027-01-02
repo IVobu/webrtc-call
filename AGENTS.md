@@ -1,6 +1,6 @@
 # Consignes agents — WebRTC Call
 
-> **Autorisations du fichier de profil : elles marchent. Lire `docs/AUTORISATIONS-FICHIER.md` avant de toucher à `public/profile-sync.js`.** Ce document remplace ce qui est dit plus bas sur le sujet (dont la copie `/api/local-profile`, qui n'existe plus). Version actuelle : V36.39.
+> **Autorisations du fichier de profil : elles marchent. Lire `docs/AUTORISATIONS-FICHIER.md` avant de toucher à `public/profile-sync.js`.** Ce document remplace ce qui est dit plus bas sur le sujet (dont la copie `/api/local-profile`, qui n'existe plus). Version actuelle : V37.0.
 
 > **Dépôt public** : `C:\Users\Nobu\webrtc-call` est le dossier canonique, sur la branche `master`, relié à https://github.com/IVobu/webrtc-call. Les mises à jour du dossier et de l'exe passent par ce dépôt (voir « Dépôt GitHub, mises à jour et exe »).
 >
@@ -8,12 +8,12 @@
 
 ## Versions et trace des modifications (obligatoire)
 
-- Le projet s'appelle **Webrtc V<version>** (actuellement **V36.39**). Le dossier de travail est `C:\Users\Nobu\webrtc-call`.
+- Le projet s'appelle **Webrtc V<version>** (actuellement **V37.0**). Le dossier de travail est `C:\Users\Nobu\webrtc-call`.
 - **Tout agent ou toute personne qui modifie, ajoute ou supprime quoi que ce soit** (code, doc, test, réglage, lanceur) **le note dans `CHANGELOG.md`**, avec le chemin de chaque fichier concerné.
 - **Tout changement, même minime, change la version** (au minimum +0.1). **Ne jamais hésiter ni demander à l'utilisateur** si un changement est « assez important » pour une nouvelle version : s'il y a un changement, il y a une version.
 - Modification mineure : +0.1 (V34.0 → V34.1 … V34.9, puis V34.10). Modification majeure : unité supérieure (V34.7 → V35.0).
 - Chaque entrée du changelog a trois rubriques : **Modifié**, **Ajouté**, **Supprimé** (écrire « aucun » si vide), avec quoi et pourquoi, plus ce qui n'a pas pu être testé.
-- Procédure de livraison : 1) incrémenter `"version"` dans `package.json`, `package-lock.json` et `desktop/package.json` (V36.39 = `36.39.0`) ; 2) faire la modification ; 3) compléter `CHANGELOG.md` (et `docs/ETAT-ET-SUITE.md` si utile) ; 4) lancer `npm test` ; 5) lancer `npm run manifest` ; 6) committer et pousser sur `master` ; 7) pour l'exe, lancer `npm run build:exe` (ou `Construire exe.bat`) puis publier la release (tag `v<version>`).
+- Procédure de livraison : 1) incrémenter `"version"` dans `package.json`, `package-lock.json` et `desktop/package.json` (V37.0 = `37.0.0`) ; 2) faire la modification ; 3) compléter `CHANGELOG.md` (et `docs/ETAT-ET-SUITE.md` si utile) ; 4) lancer `npm test` ; 5) lancer `npm run manifest` ; 6) committer et pousser sur `master` ; 7) pour l'exe, lancer `npm run build:exe` (ou `Construire exe.bat`) puis publier la release (tag `v<version>`).
 - Contrôle automatique : `tests/versioning.test.js` compare le projet à `docs/fichiers.json` (état de la dernière version livrée). Il échoue si un fichier a été changé sans nouvelle version, ou si un fichier ajouté / supprimé / modifié n'est pas cité dans l'entrée de la version courante.
 - Ne jamais livrer sans entrée de changelog.
 
