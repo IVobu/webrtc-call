@@ -20,7 +20,7 @@ assert.match(client, /refreshObsDraggableTiles/);
 assert.match(client, /tile\.draggable = Boolean\(id/);
 assert.match(client, /dragging-to-obs/);
 assert.ok(!/isAvatarMover/.test(client), "l'ancien glisser réservé au pseudo Amé est supprimé");
-assert.ok(!/avatar-move|AVATAR_MOVER_NAME/.test(server), "la route serveur réservée au pseudo Amé est supprimée");
+assert.match(server, /avatar-move/, "V36.21 : le déplacement d’Amé est rétabli");
 assert.ok(!/Amé/.test(overlay), "l'overlay ne mentionne plus le glisser réservé au pseudo Amé");
 assert.ok(!/text\/x-avatar-move/.test(client), "l'ancien MIME interne est supprimé");
 assert.ok(!/application\/x-wrtc-avatar/.test(client), "OBS attend une URL, pas un MIME interne");

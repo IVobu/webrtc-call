@@ -9,10 +9,11 @@
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!media || !Ctx) return;
   const getUserMedia = media.getUserMedia.bind(media);
+  window.rawGetUserMedia = getUserMedia; // V36.27 : capture brute pour apprendre un bruit
   // V35.42 : volume d'envoi (0 à 200 %) et porte de bruit en fondu passent par la même chaîne audio.
   const volumes = new Set();
   const gateOn = () => Boolean(document.getElementById("noise-gate-enabled")?.checked);
-  const needed = () => prefs.rnnoise || prefs.clarity || prefs.compressor || prefs.expander || prefs.volume !== 100 || gateOn();
+  const needed = () => prefs.rnnoise || prefs.clarity || prefs.compressor || prefs.expander || prefs.volume !== 100 || gateOn() || Boolean(window.noiseLearnFilter?.active());
   async function filtered(raw) {
     const ctx = new Ctx({ sampleRate: 48000 });
     await Promise.race([ctx.resume().catch(() => {}), new Promise((done) => setTimeout(done, 500))]);
@@ -21,8 +22,12 @@
     const analyser = ctx.createAnalyser();
     const gain = ctx.createGain();
     const out = ctx.createMediaStreamDestination();
+    out.channelCount = 1; // V36.23 : sortie mono (deux canaux par défaut)
+    out.channelCountMode = "explicit";
     source.connect(analyser);
     let head = source;
+    try { head = await window.noiseLearnFilter?.insert(ctx, source) || source; } // V36.27 : en premier, sur le son brut
+    catch (error) { console.error("Bruits personnalisés indisponibles :", error); }
     if (prefs.rnnoise) {
       try {
         const lib = await import("./vendor/rnnoise/index.js");

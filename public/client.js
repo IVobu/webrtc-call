@@ -3912,6 +3912,12 @@ function getObsId() {
   }
 }
 
+// V36.21 : le serveur rend la clé liée au pseudo ; on l'adopte pour que « Copier lien OBS » reste identique.
+function adoptObsId(id) {
+  if (!/^[a-f0-9]{16,32}$/.test(id || "")) return;
+  try { localStorage.setItem(OBS_ID_STORAGE_KEY, id); } catch (error) { /* stockage indisponible */ }
+}
+
 // Session 34 : le lien OBS est FIXE : toujours http://localhost:<port>/overlay.html (OBS tourne sur le même PC que le navigateur).
 const OBS_LOCAL_PORT = 3000;
 function isLocalHostName(name) { return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(name || ""); }
@@ -3929,6 +3935,23 @@ function announceOverlayServer() {
   try {
     fetch(`http://localhost:${OBS_LOCAL_PORT}/api/overlay-server`, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: window.location.origin }).catch(() => {});
   } catch (error) { /* pas de serveur local chez l'invité : le lanceur le dira */ }
+}
+// V36.25 : script OBS (obs/webrtc-liens.lua). On lui envoie notre clé ; il lit l'adresse du site dans l'en-tête Origin.
+const OBS_SCRIPT_URL = "http://127.0.0.1:47615/maj";
+let obsScriptTimer = 0;
+function notifyObsScript() {
+  if (isLocalHostName(window.location.hostname) || typeof fetch !== "function") return;
+  const key = getObsId();
+  if (!key) return;
+  Promise.resolve(fetch(OBS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: key }))
+    .then((response) => response.json())
+    .then((data) => { if (data && data.changed > 0) setMediaStatus("Tes sources OBS ont été mises à jour."); })
+    .catch(() => { /* pas de script OBS sur ce PC */ });
+}
+// Répété : OBS peut être ouvert après l'arrivée dans la salle.
+function watchObsScript() {
+  notifyObsScript();
+  if (!obsScriptTimer) obsScriptTimer = setInterval(notifyObsScript, 15000);
 }
 // V34.10 : disposition des avatars du groupe dans OBS. « row » (défaut, aussi pour les anciens liens) = tous sur une ligne ; « wrap » = retour à la ligne.
 const OBS_LAYOUT_STORAGE_KEY = "webrtc-call-obs-layout-v1";
@@ -5705,6 +5728,8 @@ function getAudioFilterConstraints() {
       constraints[key] = { ideal: input.checked };
     }
   });
+  // V36.21 : micro en mono, sinon certaines interfaces audio n'envoient que sur une oreille.
+  constraints.channelCount = { ideal: 1 };
   return constraints;
 }
 
@@ -6484,6 +6509,7 @@ function bindShareTilePointerControls(tile, resizeHandles) {
     if (typeof tile.setPointerCapture === "function") {
       try { tile.setPointerCapture(event.pointerId); } catch (error) { /* capture indisponible : on continue sans */ }
     }
+    const zoomK = tile.offsetWidth ? rect.width / tile.offsetWidth : 1;
     const startX = event.clientX;
     const startY = event.clientY;
     const startLeft = rect.left - metrics.left;
@@ -6498,10 +6524,10 @@ function bindShareTilePointerControls(tile, resizeHandles) {
       }
       const left = Math.min(maxLeft, Math.max(0, startLeft + moveEvent.clientX - startX));
       const top = Math.min(maxTop, Math.max(0, startTop + moveEvent.clientY - startY));
-      tile.style.left = `${left}px`;
-      tile.style.top = `${top}px`;
-      tile.style.width = `${rect.width}px`;
-      tile.style.height = `${rect.height}px`;
+      tile.style.left = `${(left) / zoomK}px`;
+      tile.style.top = `${(top) / zoomK}px`;
+      tile.style.width = `${(rect.width) / zoomK}px`;
+      tile.style.height = `${(rect.height) / zoomK}px`;
     };
     const onEnd = () => {
       tile.classList.remove("dragging");
@@ -6538,6 +6564,7 @@ function bindShareTilePointerControls(tile, resizeHandles) {
     if (!rect.width || !rect.height) return;
     bringShareTileToFront(tile);
     tile.classList.add("resizing");
+    const zoomK = tile.offsetWidth ? rect.width / tile.offsetWidth : 1;
     const startX = event.clientX;
     const startY = event.clientY;
     const startLeft = rect.left - metrics.left;
@@ -6563,10 +6590,10 @@ function bindShareTilePointerControls(tile, resizeHandles) {
         Math.max(minHeight, rect.height + (fromTopLeft ? -deltaY : deltaY))
       );
       // Depuis le coin haut-gauche, c'est le coin opposé (bas-droit) qui reste fixe.
-      tile.style.left = `${fromTopLeft ? startLeft + rect.width - width : startLeft}px`;
-      tile.style.top = `${fromTopLeft ? startTop + rect.height - height : startTop}px`;
-      tile.style.width = `${width}px`;
-      tile.style.height = `${height}px`;
+      tile.style.left = `${(fromTopLeft ? startLeft + rect.width - width : startLeft) / zoomK}px`;
+      tile.style.top = `${(fromTopLeft ? startTop + rect.height - height : startTop) / zoomK}px`;
+      tile.style.width = `${(width) / zoomK}px`;
+      tile.style.height = `${(height) / zoomK}px`;
     };
     const onEnd = () => {
       tile.classList.remove("resizing");
@@ -6863,6 +6890,18 @@ function describeTurnError(event, relayForced) {
   if (code === 401) return "TURN : identifiants refusés (erreur 401). Vérifie le nom d'utilisateur et le mot de passe dans turn.json.";
   if (relayForced) return `TURN : serveur injoignable (${url}, erreur ${code || "?"}). Réseau ou pare-feu qui bloque ce port ?`;
   return "";
+}
+
+// V36.23 : Firefox réclame de l'Opus stéréo (stereo=1) ; le micro partait alors sur deux canaux et pouvait
+// n'arriver que dans une oreille. On impose le mono sur la première section audio (le micro), pas sur le son des partages.
+function forceMonoMic(description) {
+  const parts = String(description.sdp || "").split(/(?=^m=)/m);
+  const mic = parts.findIndex((part) => part.startsWith("m=audio"));
+  const opus = mic < 0 ? null : /^a=rtpmap:(\d+) opus\//im.exec(parts[mic]);
+  if (!opus) return description;
+  parts[mic] = parts[mic].replace(new RegExp(`^(a=fmtp:${opus[1]} )([^\\r\\n]*)`, "m"), (line, head, params) =>
+    head + params.split(";").filter((p) => p && !/^\s*(sprop-)?stereo=/.test(p)).concat("stereo=0", "sprop-stereo=0").join(";"));
+  return { type: description.type, sdp: parts.join("") };
 }
 
 function createPeerConnection(peerId, options = {}) {
@@ -7935,6 +7974,28 @@ document.addEventListener("dragend", (event) => {
   if (tile) tile.classList.remove("dragging-to-obs");
 });
 
+// V36.21 : Amé glisse son avatar sur celui d'une autre personne pour prendre sa place (le glisser vers OBS reste actif).
+function isAmeTileDrag(event) {
+  const local = document.getElementById("local-tile");
+  return Boolean(local && local.classList.contains("dragging-to-obs") && (peerName || "").normalize("NFC").trim().toLowerCase() === "amé"
+    && event.target && event.target.closest && event.target.closest(".avatar-tile"));
+}
+document.addEventListener("dragstart", (event) => {
+  if (isAmeTileDrag(event)) event.dataTransfer.effectAllowed = "copyMove";
+});
+document.addEventListener("dragover", (event) => {
+  if (!isAmeTileDrag(event)) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+});
+document.addEventListener("drop", (event) => {
+  if (!isAmeTileDrag(event)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const targetId = peerIdFromElement(event.target);
+  if (targetId && targetId !== localPeerId) socket.emit("avatar-move", { targetId });
+}, true);
+
 function ensureLocalParticipantRow() {
   if (!localParticipantRow) {
     localParticipantRow = createParticipantRow(localPeerId, displayName(peerName || "Toi"));
@@ -8124,7 +8185,7 @@ async function handleSignal(from, data) {
         if (isRecoveryInitiator(from)) return;
       }
       await shareSetup.get(from);
-      await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      await pc.setRemoteDescription(new RTCSessionDescription(forceMonoMic(data.sdp)));
       if (createdForOffer) {
         await bindLocalMediaTransceivers(pc, from);
       }
@@ -8133,7 +8194,7 @@ async function handleSignal(from, data) {
       await pc.setLocalDescription(answer);
       socket.emit("signal", { to: from, data: { type: "sdp", sdp: pc.localDescription } });
     } else if (data.sdp.type === "answer") {
-      await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      await pc.setRemoteDescription(new RTCSessionDescription(forceMonoMic(data.sdp)));
       await flushPendingIceCandidates(from, pc);
     }
   } else if (data.type === "ice") {
@@ -9087,6 +9148,8 @@ function registerForRoom(code) {
       joinedRoomCode = code;
       roomCustomName = typeof response.roomName === "string" ? response.roomName : "";
       localPeerId = response.peerId;
+      adoptObsId(response.obsId);
+      watchObsScript();
       leaveToken = typeof response.leaveToken === "string" ? response.leaveToken : "";
       roomCreatorId = typeof response.creatorId === "string" ? response.creatorId : "";
       roomLocked = response.locked === true;
@@ -9626,6 +9689,8 @@ function rejoinRoom() {
     }
     const previousLocalPeerId = localPeerId;
     localPeerId = response.peerId;
+    adoptObsId(response.obsId);
+    watchObsScript();
     leaveToken = typeof response.leaveToken === "string" ? response.leaveToken : leaveToken;
     roomCreatorId = typeof response.creatorId === "string" ? response.creatorId : "";
     roomLocked = response.locked === true;

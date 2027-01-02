@@ -1,10 +1,13 @@
 // Mise à jour de l'exe au lancement, depuis la dernière « release » GitHub du dépôt indiqué dans update.json.
+// V36.33 : sans update.json, on regarde le dépôt officiel. Mise à jour seulement si la release est plus récente.
 // Toute erreur laisse démarrer la version installée.
 "use strict";
 const { app, BrowserWindow, dialog } = require("electron");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+
+const DEFAULT_REPO = "IVobu/webrtc-call";
 
 const parseRepo = (value) => (String(value || "").trim()
   .replace(/^(https?:\/\/)?(www\.)?github\.com\/|^git@github\.com:/i, "").replace(/\/+$/, "").replace(/\.git$/i, "")
@@ -40,7 +43,7 @@ async function update(dirs) {
   for (const dir of [...dirs, path.dirname(exe)]) {
     try { repo = repo || parseRepo(JSON.parse(fs.readFileSync(path.join(dir, "update.json"), "utf8").replace(/^\uFEFF/, "")).repo); } catch {}
   }
-  if (!repo) return false;
+  repo = repo || DEFAULT_REPO;
   let bar, file = exe + ".new";
   try {
     const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { "User-Agent": "webrtc-call" }, signal: AbortSignal.timeout(8000) });
@@ -63,6 +66,7 @@ async function update(dirs) {
     fs.renameSync(exe, exe + ".old");
     fs.renameSync(file, exe);
     fs.rmSync(exe + ".old", { force: true });
+    relaunch(exe);
     return true;
   } catch (error) {
     fs.rmSync(file, { force: true });
@@ -71,4 +75,14 @@ async function update(dirs) {
   } finally { if (bar && !bar.isDestroyed()) bar.destroy(); }
 }
 
-module.exports = { update, isNewer, parseRepo };
+// V36.34 : relance après mise à jour. On attend la fin de l'ancienne appli (et de son extracteur portable,
+// qui vide le dossier temporaire et détient le verrou d'instance unique) avant de démarrer la nouvelle.
+function relaunch(exe) {
+  const quoted = "'" + exe.replace(/['\u2018\u2019\u201a\u201b]/g, "$&$&") + "'";
+  const script = `Wait-Process -Id ${process.pid},${process.ppid} -Timeout 60 -ErrorAction SilentlyContinue; Start-Process -FilePath ${quoted}`;
+  require("child_process").spawn("cmd.exe", ["/c", "start", "", "/min", "powershell.exe", "-NoProfile", "-WindowStyle", "Hidden",
+    "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
+    { cwd: path.dirname(exe), detached: true, stdio: "ignore", windowsHide: true }).unref();
+}
+
+module.exports = { relaunch, update, isNewer, parseRepo, DEFAULT_REPO };

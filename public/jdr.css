@@ -1,0 +1,62 @@
+/* V36.30 : mode JDR */
+.jdr-open { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 12001; }
+.jdr-panel { position: fixed; inset: 48px 12px 12px; z-index: 12000; display: flex; flex-direction: column; background: #16213e; color: #eef; border: 1px solid #2b4265; border-radius: 10px; overflow: hidden; }
+.jdr-panel[hidden], .jdr-panel [hidden], .jdr-open[hidden] { display: none; }
+.jdr-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; }
+.jdr-body { flex: 1; min-height: 0; display: flex; }
+.jdr-area { flex: 1; min-width: 0; position: relative; overflow: hidden; background: #0b1020; touch-action: none; }
+.jdr-board { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; background-size: contain; background-repeat: no-repeat; background-position: center; outline: 2px solid #2b4265; }
+.jdr-token { position: absolute; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: #334a75; border: 3px solid #9fb3d9; display: grid; place-items: center; user-select: none; touch-action: none; transition: left .1s linear, top .1s linear; }
+.jdr-token.mine { border-color: #ffd400; }
+.jdr-token.movable { cursor: grab; }
+.jdr-token.selected { box-shadow: 0 0 0 4px #fff8; }
+.jdr-arrow { position: absolute; inset: -16px; pointer-events: none; }
+.jdr-arrow::before { content: ""; position: absolute; top: 0; left: 50%; margin-left: -9px; border: 9px solid transparent; border-top: 0; border-bottom: 14px solid #ffd400; }
+.jdr-initial { font-size: 32px; font-weight: 700; }
+.jdr-name { position: absolute; top: 80px; white-space: nowrap; font-size: 18px; text-shadow: 0 1px 3px #000; }
+.jdr-side { width: 220px; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.jdr-card { display: grid; gap: 4px; padding: 8px; margin-bottom: 8px; border: 1px solid #2b4265; border-radius: 8px; font-size: 13px; }
+.jdr-row, .jdr-add { display: flex; gap: 6px; }
+.jdr-add input { min-width: 0; flex: 1; }
+@media (max-width: 700px) { .jdr-body { flex-direction: column; } .jdr-side { width: auto; max-height: 40%; } }
+.jdr-panel input[type="color"] { width: 40px; height: 28px; padding: 0; flex: none; }
+.jdr-card label { display: flex; align-items: center; gap: 6px; }
+.jdr-card input[type="checkbox"] { width: auto; margin: 0; }
+.jdr-add { flex-wrap: wrap; }
+.jdr-add input { flex-basis: 100%; }
+.jdr-panel .btn, .jdr-open { width: auto; margin: 0; flex: none; }
+.jdr-side { width: 250px; overflow-x: hidden; }
+.jdr-card { grid-template-columns: minmax(0, 1fr); }
+.jdr-card select { width: 100%; }
+.jdr-row { flex-wrap: wrap; }
+.jdr-token { width: 110px; height: 110px; margin: -55px 0 0 -55px; }
+.jdr-initial { font-size: 48px; }
+.jdr-name { top: 120px; font-size: 28px; }
+@media (max-width: 700px) { .jdr-side { width: auto; } }
+/* V36.31 : portée */
+.jdr-reach { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 3px dashed #ffd400; background: #ffd40014; pointer-events: none; }
+.jdr-reach[hidden] { display: none; }
+.jdr-card input[type="number"] { width: 64px; }
+/* Les boutons flottants de la zone des partages ne passent plus par-dessus le JDR. */
+body.jdr-visible .share-pip-btn, body.jdr-visible .share-window-btn, body.jdr-visible .share-tool-btn, body.jdr-visible .share-optimize-btn { visibility: hidden; }
+/* V36.32 : réserve du MJ et rideau */
+.jdr-side > * { flex: none; }
+.jdr-library { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; border-top: 1px solid #2b4265; padding-top: 8px; }
+.jdr-library p { margin: 0; font-size: 12px; }
+.jdr-asset { display: flex; align-items: center; gap: 6px; }
+.jdr-asset img { width: 32px; height: 32px; object-fit: contain; }
+.jdr-token { background-size: cover; background-position: center; }
+.jdr-token.concealed { opacity: .45; border-style: dashed; }
+.jdr-notice { position: absolute; inset: 45% 0 auto; text-align: center; pointer-events: none; }
+.jdr-fog { position: absolute; inset: 0; pointer-events: none; }
+.jdr-bar [aria-pressed="true"] { outline: 2px solid #ffd400; }
+.jdr-bar [hidden] { display: none; }
+.jdr-journal { max-height: 140px; overflow-y: auto; }
+.jdr-journal p { margin: 4px 0; }
+.jdr-dice [hidden] { display: none; }
+.jdr-ping { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border: 6px solid #ffd400; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 22px; text-shadow: 0 0 4px #000; pointer-events: none; animation: jdr-ping .8s ease-out 3; }
+@keyframes jdr-ping { from { transform: scale(.3); } to { transform: scale(1.3); } }
+@media (prefers-reduced-motion: reduce) { .jdr-ping { animation: none; } }
+.jdr-video { width: 100%; height: 200px; border: 0; }
+.jdr-card label { display: grid; gap: 2px; margin-top: 6px; }
+.jdr-card textarea { resize: vertical; }

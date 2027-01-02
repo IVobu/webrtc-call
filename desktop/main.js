@@ -255,7 +255,7 @@ function saveConfig(values) {
 }
 
 async function launch() {
-  if (await update([path.join(app.getPath("userData"), "app"), path.join(res, "server")])) return app.quit();
+  if (await update([path.join(app.getPath("userData"), "app")])) return app.quit();
   dir = prepare();
   setupSession();
   panel = new BrowserWindow({ width: 460, height: 560, autoHideMenuBar: true, webPreferences: { nodeIntegration: true, contextIsolation: false } });
@@ -272,6 +272,6 @@ async function launch() {
   try { panel.webContents.send("saved", JSON.parse(fs.readFileSync(path.join(dir, "panel.json"), "utf8"))); } catch {}
 }
 
-app.whenReady().then(launch); // relance normale ; après une mise à jour, l'utilisateur double-clique le même fichier
+app.whenReady().then(launch); // relance normale ; après une mise à jour, updater.js relance l'exe
 app.on("window-all-closed", () => { if (panel) app.quit(); }); // pas pendant la mise à jour
 app.on("quit", () => children.forEach((c) => c.kill()));

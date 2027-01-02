@@ -1,29 +1,35 @@
 # Consignes agents — WebRTC Call
 
-> **Autorisations du fichier de profil : elles marchent. Lire `docs/AUTORISATIONS-FICHIER.md` avant de toucher à `public/profile-sync.js`.** Ce document remplace ce qui est dit plus bas sur le sujet (dont la copie `/api/local-profile`, qui n'existe plus). Version actuelle : V36.21.
+> **Autorisations du fichier de profil : elles marchent. Lire `docs/AUTORISATIONS-FICHIER.md` avant de toucher à `public/profile-sync.js`.** Ce document remplace ce qui est dit plus bas sur le sujet (dont la copie `/api/local-profile`, qui n'existe plus). Version actuelle : V36.36.
 
 > **Dépôt public** : `C:\Users\Nobu\webrtc-call` est le dossier canonique, sur la branche `master`, relié à https://github.com/IVobu/webrtc-call. Les mises à jour du dossier et de l'exe passent par ce dépôt (voir « Dépôt GitHub, mises à jour et exe »).
 >
-> Le lanceur Windows `Lancer WebRTC.vbs` (à la racine, lanceur unique) démarre le serveur et le tunnel Cloudflare sans agent. Vue d'ensemble à jour : `docs/ETAT-ET-SUITE.md`.
+> Le lanceur Windows `Lancer WebRTC.vbs` (à la racine, lanceur unique) démarre le serveur et le tunnel Cloudflare sans agent. `WebRTC_Call_Lanceur.exe` (racine) lance ce `.vbs` sans console. Vue d'ensemble à jour : `docs/ETAT-ET-SUITE.md`.
 
 ## Versions et trace des modifications (obligatoire)
 
-- Le projet s'appelle **Webrtc V<version>** (actuellement **V36.21**). Le dossier de travail est `C:\Users\Nobu\webrtc-call`.
+- Le projet s'appelle **Webrtc V<version>** (actuellement **V36.36**). Le dossier de travail est `C:\Users\Nobu\webrtc-call`.
 - **Tout agent ou toute personne qui modifie, ajoute ou supprime quoi que ce soit** (code, doc, test, réglage, lanceur) **le note dans `CHANGELOG.md`**, avec le chemin de chaque fichier concerné.
 - **Tout changement, même minime, change la version** (au minimum +0.1). **Ne jamais hésiter ni demander à l'utilisateur** si un changement est « assez important » pour une nouvelle version : s'il y a un changement, il y a une version.
 - Modification mineure : +0.1 (V34.0 → V34.1 … V34.9, puis V34.10). Modification majeure : unité supérieure (V34.7 → V35.0).
 - Chaque entrée du changelog a trois rubriques : **Modifié**, **Ajouté**, **Supprimé** (écrire « aucun » si vide), avec quoi et pourquoi, plus ce qui n'a pas pu être testé.
-- Procédure de livraison : 1) incrémenter `"version"` dans `package.json`, `package-lock.json` et `desktop/package.json` (V36.21 = `36.21.0`) ; 2) faire la modification ; 3) compléter `CHANGELOG.md` (et `docs/ETAT-ET-SUITE.md` si utile) ; 4) lancer `npm test` ; 5) lancer `npm run manifest` ; 6) committer et pousser sur `master` ; 7) pour l'exe, lancer `npm run build:exe` puis publier la release (tag `v<version>`).
+- Procédure de livraison : 1) incrémenter `"version"` dans `package.json`, `package-lock.json` et `desktop/package.json` (V36.36 = `36.36.0`) ; 2) faire la modification ; 3) compléter `CHANGELOG.md` (et `docs/ETAT-ET-SUITE.md` si utile) ; 4) lancer `npm test` ; 5) lancer `npm run manifest` ; 6) committer et pousser sur `master` ; 7) pour l'exe, lancer `npm run build:exe` (ou `Construire exe.bat`) puis publier la release (tag `v<version>`).
 - Contrôle automatique : `tests/versioning.test.js` compare le projet à `docs/fichiers.json` (état de la dernière version livrée). Il échoue si un fichier a été changé sans nouvelle version, ou si un fichier ajouté / supprimé / modifié n'est pas cité dans l'entrée de la version courante.
 - Ne jamais livrer sans entrée de changelog.
 
 ## Dépôt GitHub, mises à jour et exe
 
 - Dépôt public : https://github.com/IVobu/webrtc-call (branche `master`, remote `origin`). `update.json` à la racine contient `{ "repo": "https://github.com/IVobu/webrtc-call" }` : ne jamais le laisser vide dans une livraison.
-- Mise à jour du dossier (lanceur Windows / site) : `launcher/Launcher.ps1` appelle `update.js`, qui compare le dernier commit de `master` (zipball GitHub) et remplace les fichiers si `package.json` distant est plus récent. Toute modification poussée sur `master` est donc proposée au prochain lancement.
-- **Exe Windows : tout exe créé doit être relié par défaut au dépôt pour les mises à jour.** Construire uniquement avec `npm run build:exe` (`scripts/build-exe.js`) : le script copie le serveur, installe les dépendances de production, embarque `cloudflared.exe`, écrit `desktop/server/update.json` avec le dépôt (par défaut `IVobu/webrtc-call`, même si `update.json` local est vide) et produit `release/Webrtc_Call.exe`. Ne jamais livrer un exe construit autrement.
-- `desktop/updater.js` (exe) interroge `https://api.github.com/repos/<repo>/releases/latest` au lancement et remplace l'exe par l'asset `Webrtc_Call.exe` de la dernière release si son tag est plus récent que la version de l'exe. `desktop/main.js` transmet aussi `resources/server` pour que le lien fonctionne dès le premier lancement.
-- Publier une mise à jour exe : pousser sur `master`, puis pousser un tag `v<version>` (ex. `v36.22.0`) : `.github/workflows/release-exe.yml` construit `Webrtc_Call.exe` et crée la release GitHub avec l'asset. En local : `npm run build:exe` puis `gh release create v<version> release/Webrtc_Call.exe --title "Webrtc v<version>" --generate-notes`.
+- Mise à jour du dossier (lanceur Windows / site) : `launcher/Launcher.ps1` appelle `update.js`, qui compare le dernier commit de `master` (zipball GitHub) et remplace les fichiers uniquement si `package.json` distant est strictement plus récent (V36.33). Toute modification poussée sur `master` avec une version supérieure est donc proposée au prochain lancement.
+- **Mise à jour automatique (obligatoire dans tout futur exe)** :
+  - Dépôt par défaut : `IVobu/webrtc-call` (`DEFAULT_REPO` dans `desktop/updater.js`, et `update.json` pour le lanceur `.vbs`). Ne pas le retirer.
+  - Mise à jour **uniquement** si la version publiée est strictement plus récente que la version lancée.
+  - Pour publier : release GitHub avec un tag `vX.Y.0` et un fichier nommé exactement `Webrtc_Call.exe`.
+- **Exe Windows : tout exe créé doit être relié par défaut au dépôt pour les mises à jour.** Deux constructions possibles, toutes deux reliées à `IVobu/webrtc-call` :
+  - `npm run build:exe` (`scripts/build-exe.js`) : copie le serveur (dont `obs-names.js`), installe les dépendances de production, embarque `cloudflared.exe`, écrit `desktop/server/update.json` avec le dépôt (dépôt par défaut `IVobu/webrtc-call`, même si `update.json` local est vide) et produit `release/Webrtc_Call.exe`.
+  - `Construire exe.bat` : reconstruit `dist/Webrtc_Call.exe` sous Windows (double-clic) ; l'exe reste relié au dépôt par `DEFAULT_REPO` dans `desktop/updater.js`.
+- `desktop/updater.js` (exe) interroge `https://api.github.com/repos/<repo>/releases/latest` au lancement (ou `DEFAULT_REPO` si `update.json` absent), remplace l'exe par l'asset `Webrtc_Call.exe` de la dernière release si son tag est strictement plus récent, puis relance automatiquement l'exe (V36.34). Ne pas supprimer ce comportement.
+- Publier une mise à jour exe : pousser sur `master`, puis pousser un tag `v<version>` (ex. `v36.37.0`) : `.github/workflows/release-exe.yml` construit `Webrtc_Call.exe` et crée la release GitHub avec l'asset. En local : `npm run build:exe` puis `gh release create v<version> release/Webrtc_Call.exe --title "Webrtc v<version>" --generate-notes`.
 
 ## Dossier canonique
 
@@ -44,6 +50,7 @@
 ## Lanceur Windows (un clic)
 
 - **Un seul lanceur** : `Lancer WebRTC.vbs` (double-clic direct, wscript, aucun terminal ; pas de .bat : il ajoutait un cmd.exe plus lent) → `launcher/Launcher.ps1` (PowerShell + fenêtre). Ne pas recréer de lanceurs séparés (avec/sans TURN, arrière-plan, choix du mode) : tout passe par les cases de la fenêtre.
+- `WebRTC_Call_Lanceur.exe` (racine, 68 Ko) lance `Lancer WebRTC.vbs` sans console ; sources dans `scripts/lanceur-exe/l.s` et `scripts/lanceur-exe/build.py`.
 - Cases : accès (temporaire / fixe `tunnel.json` / local), TURN (`USE_TURN=1` pour le serveur), arrière-plan (fenêtre cachée + icône près de l'horloge), navigateur. Options avancées : port et fichiers `turn.json`, `cloudflare-turn.json`, `tunnel.json`, `giphy.json`, `overlay-server.json` (JSON écrits sans BOM : Node refuse le BOM).
 - Options en ligne de commande : `--auto`, `--turn`, `--background`, `--no-tunnel`, `--temporary`, `--no-browser`. Préférences : `launcher-prefs.json`. Journal : `launcher.log`.
 - Le lanceur détecte un ancien serveur (autre dossier ou TURN différent) et propose de le redémarrer. Il affiche « chargement en cours » pendant la lecture / l'écriture des réglages et le chargement du TURN.

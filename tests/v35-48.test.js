@@ -49,6 +49,8 @@ const update = () => { calls = []; return run({ root, fetcher, extract }); };
   assert.strictEqual(read("server.js"), "nouveau");
   assert.strictEqual(read("turn.json"), "secret");
   assert.strictEqual(await update(), false); // pas de second téléchargement
+  sha = "d";
+  assert.strictEqual(await update(), false); // nouveau commit, même version : rien
   fs.rmSync(root, { recursive: true, force: true });
   console.log("v35-48.test.js OK");
 })().catch((error) => { console.error(error); process.exit(1); });

@@ -94,8 +94,10 @@
   function applyView() {
     stage.classList.toggle("scene-shared", on);
     const W = stage.clientWidth, H = stage.clientHeight;
-    const w = Math.round(Math.min(W, H * 16 / 9) * 0.68 * zoomLevel), h = Math.round(w * 9 / 16);
-    const vars = { x: Math.round((W - w) / 2 + pan.x), y: Math.round((H - h) / 2 + pan.y), w, h };
+    // Cadre de taille constante : le zoom ne change que son échelle (la fenêtre OBS ne bouge pas).
+    const w = 1600, h = 900, z = (Math.min(W / w, H / h) || 1) * zoomLevel;
+    const vars = { x: Math.round((W - w * z) / 2 + pan.x), y: Math.round((H - h * z) / 2 + pan.y), w, h };
+    stage.style.setProperty("--scene-z", z);
     Object.entries(vars).forEach(([k, v]) => stage.style.setProperty("--scene-" + k, v + "px"));
     if (on && frameKey !== w + "x" + h) {
       frameKey = w + "x" + h;
@@ -119,7 +121,8 @@
   function applyBackground() {
     videoGrid.style.backgroundColor = on && bg.color ? bg.color : "";
     videoGrid.style.backgroundImage = on && bg.image ? `url("${bg.image}")` : "";
-    videoGrid.style.backgroundSize = on && bg.image ? "cover" : "";
+    videoGrid.style.backgroundSize = on && bg.image ? "contain" : "";
+    videoGrid.style.backgroundRepeat = on && bg.image ? "no-repeat" : "";
     videoGrid.style.backgroundPosition = on && bg.image ? "center" : "";
   }
   function refreshHostButtons() {
@@ -184,10 +187,13 @@
       on = false;
       shared = {};
       applyView();
+      // V36.22 : chacun retrouve sa mise en page d'avant (sans la marquer « manuelle »).
       tiles().forEach((tile) => {
-        const old = before && before.get(tile.dataset.shareKey);
-        const current = shareLayouts.get(tile.dataset.shareKey);
-        if (old) place(tile, old);
+        const key = tile.dataset.shareKey;
+        tile.classList.remove("scene-glide");
+        let old = before && before.get(key);
+        if (!old) { shareLayouts.delete(key); old = findFreeShareLayout(tile); } // arrivé pendant la scène
+        shareLayouts.set(key, applyShareLayout(tile, old));
       });
       before = null;
     }
@@ -315,8 +321,19 @@
     doc.addEventListener("pointermove", move);
     doc.addEventListener("pointerup", end);
   });
-  stage.addEventListener("wheel", (event) => {
-    if (!background(event.target)) return;
+  const area = stage.parentElement || stage; // aussi autour de la zone des partages
+  area.addEventListener("pointerdown", (event) => {
+    if (!on || event.button !== 1) return;
+    event.preventDefault(); event.stopPropagation();
+    const start = { x: event.clientX - pan.x, y: event.clientY - pan.y };
+    const doc = stage.ownerDocument || document;
+    const move = (e) => { pan = { x: e.clientX - start.x, y: e.clientY - start.y }; applyView(); };
+    const end = () => { doc.removeEventListener("pointermove", move); doc.removeEventListener("pointerup", end); };
+    doc.addEventListener("pointermove", move);
+    doc.addEventListener("pointerup", end);
+  }, true);
+  area.addEventListener("wheel", (event) => {
+    if (!on || event.target.closest(".scene-bar, .wb-tile, .sbx-obj, input, select, textarea")) return;
     event.preventDefault();
     const next = Math.max(0.3, Math.min(4, zoomLevel * (event.deltaY > 0 ? 1 / 1.1 : 1.1))), k = next / zoomLevel;
     const r = stage.getBoundingClientRect(), dx = event.clientX - r.left - r.width / 2, dy = event.clientY - r.top - r.height / 2;

@@ -3592,7 +3592,7 @@ body.scene-off .chroma-toggle-btn { display: none !important; }
 .scene-bar input[type="color"] { width: 30px; height: 28px; padding: 2px; border: 1px solid #2b4265; border-radius: 8px; background: rgba(10, 20, 38, 0.9); cursor: pointer; }
 .scene-bar [hidden] { display: none; }
 .share-stage.scene-shared { cursor: move; }
-.share-stage.scene-shared > #video-grid, .share-stage.scene-shared > #local-shares { display: block; position: absolute; left: var(--scene-x, 0); top: var(--scene-y, 0); width: var(--scene-w); height: var(--scene-h); min-height: 0; padding: 0; overflow: visible !important; max-width: none; margin: 0; pointer-events: none; }
+.share-stage.scene-shared > #video-grid, .share-stage.scene-shared > #local-shares { display: block; position: absolute; left: var(--scene-x, 0); top: var(--scene-y, 0); width: var(--scene-w); height: var(--scene-h); min-height: 0; padding: 0; overflow: visible !important; max-width: none; margin: 0; pointer-events: none; transform-origin: 0 0; transform: scale(var(--scene-z, 1)); }
 .share-stage.scene-shared > #video-grid { outline: 2px dashed #2b4265; outline-offset: -2px; }
 .share-stage.scene-shared .share-tile, .share-stage.scene-shared .local-share-tile { pointer-events: auto; }
 .share-stage.scene-shared .share-maximized { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }
@@ -3661,3 +3661,8 @@ body.scene-off .chroma-toggle-btn { display: none !important; }
 .wb-bar.folded > .wb-through-btn { display: grid; }
 
 .share-stage.scene-shared { overflow: hidden !important; }
+
+/* V36.27 : bruits personnalisés */
+.noise-learn { display: grid; gap: 6px; margin-top: 10px; }
+.noise-learn-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.noise-learn p { margin: 0; font-size: 12px; opacity: .75; }

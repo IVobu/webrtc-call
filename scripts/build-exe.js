@@ -12,7 +12,7 @@ const SERVER = path.join(DESKTOP, "server");
 const RELEASE = path.join(ROOT, "release");
 const DEFAULT_REPO = "IVobu/webrtc-call";
 const CLOUDFLARED_URL = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe";
-const SERVER_FILES = ["server.js", "cloudflare-turn.js", "colors-store.js", "transfer.js", "update.js", "package.json", "package-lock.json"];
+const SERVER_FILES = ["server.js", "cloudflare-turn.js", "colors-store.js", "obs-names.js", "transfer.js", "update.js", "package.json", "package-lock.json"];
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
 // Accepte « https://github.com/compte/depot(.git) », « git@github.com:compte/depot.git » ou « compte/depot ».

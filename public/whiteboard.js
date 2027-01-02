@@ -91,7 +91,7 @@
   const redoButton = tool("wb-redo", "Rétablir (Ctrl+Y ou Ctrl+Maj+Z)", '<path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/>');
   history.append(undoButton, redoButton);
   const move = tool("wb-move", "Déplacer les images", '<path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/>');
-  const clear = tool("wb-clear", "Effacer le tableau (deux clics)", '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>');
+  const clear = tool("wb-clear", "Effacer mes dessins (deux clics)", '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>');
   const label = el("label", "", bar); label.className = "wb-opacity"; label.title = "Opacité du fond";
   label.innerHTML = icon('<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/>');
   const opacity = el("input", "", label); opacity.type = "range"; opacity.min = "0"; opacity.max = "100"; opacity.value = "15"; // V35.31 : fond à 15 % par défaut
@@ -125,7 +125,12 @@
   const frame = el("div", "position:absolute;display:none;pointer-events:none", world); frame.className = "wb-frame";
   const cursor = el("div", "position:absolute;display:none;pointer-events:none", world); cursor.className = "wb-cursor";
   let pointer = [WIDTH / 2, HEIGHT / 2];
-  const uid = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  // V36.22 : chaque élément porte son auteur, la poubelle n'efface que les miens (même après rechargement).
+  const AUTHOR_KEY = "webrtc-call-wb-author";
+  const me = localStorage.getItem(AUTHOR_KEY) || "u" + Math.random().toString(36).slice(2, 10);
+  localStorage.setItem(AUTHOR_KEY, me);
+  const ownerOf = (id) => String(id).split("-")[0];
+  const uid = (owner = me) => owner + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
   const imageOf = (id) => [...images.children].find((i) => i.dataset.id === id);
   const imagePos = (img) => ({ x: parseFloat(img.style.left) * 32, y: parseFloat(img.style.top) * 18, w: parseFloat(img.style.width) * 32, h: img.style.height ? parseFloat(img.style.height) * 18 : undefined });
   function paint(stroke, segs) {
@@ -307,7 +312,7 @@
       s.segs.forEach((g) => { const part = clip(g, rect); if (part) { inside.push(part.inside); outside.push(...part.out); } else outside.push(g); });
       if (!inside.length) return;
       if (!outside.length) return selected.add(id);
-      const piece = uid();
+      const piece = uid(ownerOf(id));
       before.set(id, snapshot(id)); before.set(piece, null);
       put(id, { k: "s", c: s.c, w: s.w, segs: outside });
       put(piece, { k: "s", c: s.c, w: s.w, segs: inside });
@@ -536,7 +541,7 @@
   const fit = (w, h) => Math.min(w / WIDTH, h / HEIGHT);
   const resetInner = () => { inner.z = 1; inner.cx = WIDTH / 2; inner.cy = HEIGHT / 2; };
   const carryButton = tool("wb-carry", "", '<path d="M3 3h18v18H3zM12 7v10M7 12h10M10 9l2-2 2 2M10 15l2 2 2-2M9 10l-2 2 2 2M15 10l2 2-2 2"/>');
-  bar.insertBefore(carryButton, resetView);
+  bar.insertBefore(carryButton, resetView); bar.insertBefore(modeButton, resetView);
   function paintCarry() {
     carryButton.classList.toggle("on", carry);
     carryButton.title = carry ? "Tableau entier : il suit la taille de la fenêtre (cliquer pour un fond fixe)" : "Fond fixe (cliquer pour voir le tableau entier dans la fenêtre)";
@@ -574,7 +579,8 @@
     scale = view.s;
     const tx = clampTo(a.left + view.x - r.left, w, WIDTH * scale), ty = clampTo(a.top + view.y - r.top, h, HEIGHT * scale);
     last = { w, h, s: scale, tx, ty, aw: a.width, ah: a.height };
-    world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    const k = stage.offsetWidth ? r.width / stage.offsetWidth : 1; // scène mise à l'échelle
+    world.style.transform = `translate(${tx / k}px, ${ty / k}px) scale(${scale / k})`;
     marks.style.setProperty("--wb-line", `${2 / scale}px`);
     frame.style.borderWidth = `${2 / scale}px`;
     if (!followed) share();
@@ -690,14 +696,14 @@
   box.onchange = () => { localStorage.setItem(KEY, String(box.checked)); button.hidden = !box.checked; if (!box.checked) show(false); };
   button.onclick = () => show(panel.style.display === "none" || !panel.isConnected);
   let confirmTimer = null;
-  const resetClear = () => { clearTimeout(confirmTimer); clear.classList.remove("confirm"); clear.title = "Effacer le tableau (deux clics)"; };
+  const resetClear = () => { clearTimeout(confirmTimer); clear.classList.remove("confirm"); clear.title = "Effacer mes dessins (deux clics)"; };
   clear.onclick = () => {
     if (clear.classList.contains("confirm")) {
-      const ids = [...strokes.keys(), ...[...images.children].map((i) => i.dataset.id)];
+      const ids = [...strokes.keys(), ...[...images.children].map((i) => i.dataset.id)].filter((id) => ownerOf(id) === me);
       const before = new Map(ids.map((id) => [id, snapshot(id)]));
-      send({ t: "clear" }); remember(before); resetClear(); return;
+      ids.forEach((id) => send({ t: "del", id })); remember(before); resetClear(); return;
     }
-    clear.classList.add("confirm"); clear.title = "Cliquer encore pour tout effacer";
+    clear.classList.add("confirm"); clear.title = "Cliquer encore pour effacer mes dessins";
     confirmTimer = setTimeout(resetClear, 3000);
   };
   close.onclick = () => show(false);

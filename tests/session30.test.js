@@ -24,7 +24,7 @@ assert.match(overlay, /isFollowMode/);
 assert.match(overlay, /overlay-sync/);
 
 // Ordre commun + glisser OBS (V35.0 : plus de glisser réservé au pseudo Amé)
-assert.ok(!/avatar-move|AVATAR_MOVER_NAME|normalizeNameForRank/.test(server), "la route réservée au pseudo Amé est supprimée");
+assert.match(server, /avatar-move/, "V36.21 : le déplacement d’Amé est rétabli");
 assert.match(client, /socket\.on\("avatar-order"/);
 assert.match(client, /text\/uri-list/);
 assert.match(client, /layer-name/);

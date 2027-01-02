@@ -91,13 +91,12 @@ async function run({ root = __dirname, fetcher = globalThis.fetch, extract = ext
     fs.mkdirSync(path.dirname(stateFile), { recursive: true });
     fs.writeFileSync(stateFile, JSON.stringify({ repo, sha }) + "\n");
   };
-  const known = state && state.repo === repo;
-  if (known && state.sha === sha) return false;
+  if (state && state.repo === repo && state.sha === sha) return false;
 
   const local = readJson(path.join(root, "package.json")) || {};
   const remote = await (await get(`${api}/contents/package.json?ref=${sha}`, "application/vnd.github.raw+json", AbortSignal.timeout(8000))).json();
-  // Jamais de retour en arrière. Première vérification à version égale : on note le commit sans rien retélécharger.
-  if (isOlder(remote.version, local.version) || (!known && remote.version === local.version)) { saveState(); return false; }
+  // V36.33 : seulement une version strictement plus récente ; sinon on note le commit sans rien télécharger.
+  if (!isOlder(local.version, remote.version)) { saveState(); return false; }
 
   report(10, "Téléchargement de la mise à jour...");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wrtc-maj-"));

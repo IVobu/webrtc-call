@@ -59,16 +59,11 @@ Le cadre bleu fais le plus petit il est coupé par les partages d'écrans en hau
 
 rajoute l'icone a coté du pseudo d'un utilisateur pour affiché ou masqué son stream et enelvé l'option en dessous
 
-Limiteur réseau et limiteur CPU (demande du 25 octobre 2026, session 7b) : RETIRÉS en session 13. Seul le mode éco autonome reste (Réglages > Affichage) ; voir docs/ETAT-ET-SUITE.md section 9
+V36.25 : script OBS fait (public/obs/webrtc-liens.lua), à essayer sous Windows.
+TODO : plugin OBS (demande du 1 janvier 2027), à faire
+- Plugin qui rattache automatiquement le lien d'une personne à sa source OBS selon son nom d'utilisateur, pour ne plus réimporter les utilisateurs. (Depuis V36.21 la clé du lien suit déjà le pseudo ; le plugin reste à faire.)
 
-Profil automatique (demande du 25 octobre 2026, session 9) : fait, voir docs/ETAT-ET-SUITE.md section « Session 9 »
-
-
-Session 28 (30 octobre 2026) : volume du spectateur conservé, boutons PiP/Réorganiser au-dessus (réglable), couleurs automatiques éloignées, création de salle jamais muette, surveillance du tunnel (1033/1016) : fait, voir docs/ETAT-ET-SUITE.md « Session 28 »
-
-Session 31 (5-6 novembre 2026) : tests `media-features`, `room-reconnect`, `eco-profile` et `session13` corrigés, `scripts/audio-e2e.js` adapté (code de salle masqué, pseudo du chat), documentation mise à jour. `npm test` = 26 suites au vert ; `npm run verify` et `npm run test:audio` passent. Voir docs/ETAT-ET-SUITE.md « Session 31 ».
-
-TODO : mode JDR (demande du 1 janvier 2027), à faire
+TODO : mode JDR (demande du 1 janvier 2027), étape 1 codée en V36.30 (MJ, joueur lié, verrou, droits) ; limites de mouvement en V36.31 ; reste vision et sons
 - Le MJ a un contrôle absolu sur la scène.
 - Le MJ lie (bind) un utilisateur à un personnage.
 - Le MJ définit des limites de mouvement et restreint la mobilité de chaque personnage selon son choix.
@@ -78,3 +73,19 @@ TODO : mode JDR (demande du 1 janvier 2027), à faire
 - Banque de sons importés, accessible au MJ, avec deux types de playlists : sons de fond (ambiance) et bruitages.
 - Le MJ peut verrouiller un personnage.
 - Le MJ autorise ou non, pour chaque joueur, le déplacement de son personnage et son orientation (rotation gauche / droite).
+
+TODO : fenêtre, scène partagée et fond (demande du 1 janvier 2027), codé en V36.24, à vérifier
+- Quand on passe de « fond fixe » à « fond pas fixe », le bouton du mode fenêtre apparaît : l'afficher à droite des modes pour basculer sans souci.
+- Scène partagée : on ne peut zoomer que dans le cadre ; permettre de zoomer aussi en dehors.
+- Scène partagée : impossible de se déplacer avec le clic milieu de la souris ; à corriger.
+- L'image de fond n'est toujours pas à la bonne taille.
+- Zoomer ou dézoomer change la fenêtre vue par OBS ; ce ne doit pas être le cas.
+- En scène partagée, tout doit être plus petit, à la taille d'avant quand on cliquait sur « vision globale », sans rien couper pour que ça rentre.
+
+TODO : mode serveur, optionnel (demande du 1 janvier 2027), à faire
+- S'active au lanceur, dans les options avancées.
+- Un peu comme Discord : salons vocaux et salons écrits.
+- Auto-hébergé, ou hébergé sur un site si on a ce qu'il faut.
+
+TODO : filtre micro des bruits de fond personnalisés (demande du 1 janvier 2027), codé en V36.27, à vérifier avec un vrai micro
+- Option de micro pour enregistrer des bruits de fond (exemple : des miaulements) afin qu'ils ne soient plus pris en compte dans le micro.

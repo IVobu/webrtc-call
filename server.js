@@ -1,3 +1,5 @@
+const vision = require("./public/jdr-vision.js");
+const { randomInt } = require("crypto");
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -292,6 +294,7 @@ app.get("/api/gifs/:kind(search|trending)", async (req, res) => {
 // Session 30 : avatar importé pour OBS (page /obs-import.html ou dépôt d'une image sur la source OBS). Un fichier léger par
 // clé OBS dans data/obs-avatars/ ; la source OBS l'utilise à la place de l'avatar de l'appel (l'état de parole reste celui de l'appel).
 const OBS_AVATAR_DIR = path.join(__dirname, "data", "obs-avatars");
+const resolveObsId = require("./obs-names")(path.join(__dirname, "data", "obs-names.json"));
 const obsAvatarCache = new Map();
 const obsWithoutNames = new Set(); // clés OBS dont la personne a masqué les pseudos
 function readObsAvatar(obsId) {
@@ -857,7 +860,7 @@ io.on("connection", (socket) => {
         socketId: socket.id,
         joinSeq: ++joinSequence,
         clientId: stableId,
-        obsId: cleanObsId,
+        obsId: resolveObsId(peerName, cleanObsId, (id) => Boolean(findRoomOfObsId(id))),
         name: peerName || "Anonyme",
         avatar: null,
         speaking: false,
@@ -900,6 +903,7 @@ io.on("connection", (socket) => {
       resumed: Boolean(resumedPeer),
       peerId,
       overlayId,
+      obsId: room.peers.get(peerId).obsId,
       order: currentAvatarOrder(room),
       otherPeers,
       sharingPeers,
@@ -912,6 +916,22 @@ io.on("connection", (socket) => {
       leaveToken,
       messages: room.messages.slice(-MAX_CHAT_HISTORY),
     });
+  });
+
+  // V36.21 : Amé peut de nouveau se placer entre les autres (elle seule, et seulement son propre avatar).
+  socket.on("avatar-move", (data) => {
+    const room = currentRoom ? rooms.get(currentRoom) : null;
+    const peer = room && room.peers.get(peerId);
+    if (!peer || String(peer.name).normalize("NFC").trim().toLowerCase() !== "amé") return;
+    const targetId = data && data.targetId;
+    const order = currentAvatarOrder(room);
+    const from = order.indexOf(peerId);
+    const to = order.indexOf(targetId);
+    if (from < 0 || to < 0 || from === to) return;
+    order.splice(from, 1);
+    order.splice(to, 0, peerId);
+    room.order = order;
+    emitAvatarOrder(currentRoom);
   });
 
   // Couleur DÉFINIE par la personne : enregistrée par pseudo dans data/colors.json (elle remplace la couleur par défaut).
@@ -1093,6 +1113,187 @@ io.on("connection", (socket) => {
     scene.tiles.clear();
     if (scene.on) Object.entries(message.tiles || {}).slice(0, 100).forEach(([id, layout]) => store(id, layout));
     io.to(currentRoom).emit("scene", state());
+  });
+
+  // V36.30 : mode JDR, séparé du mode scène. Le MJ (créateur de la salle) décide ; le serveur fait respecter.
+  socket.on("jdr", (message) => {
+    const room = currentRoom && rooms.get(currentRoom);
+    if (!room || !message || typeof message !== "object" || !room.peers.has(peerId)) return;
+    const jdr = room.jdr || (room.jdr = { on: false, tokens: new Map(), bg: { color: "", image: "" }, next: 1 });
+    const mj = room.creatorId === peerId;
+    const me = room.peers.get(peerId);
+    // Un joueur est retrouvé par son identifiant stable, même après une reconnexion.
+    const keyOf = (peer) => peer.clientId || peer.id;
+    const view = (token) => {
+      const owner = [...room.peers.values()].find((p) => keyOf(p) === token.owner);
+      const { owner: _hidden, sheet: _sheet, ...rest } = token;
+      return { ...rest, owner: owner ? owner.id : "", ownerName: token.ownerName };
+    };
+    // V36.32 : les joueurs ne reçoivent jamais ce qui est caché ou derrière le rideau ; tout part un par un.
+    const walls = jdr.walls || (jdr.walls = []);
+    const at = (t) => ({ x: t.x * 1600, y: t.y * 900 });
+    // V36.34 : avec la vision, un joueur ne reçoit que les pions en ligne de vue des siens.
+    const seen = (token, peer) => peer.id === room.creatorId || (!jdr.curtain && !token.hidden && (!jdr.vision || token.owner === keyOf(peer)
+      || [...jdr.tokens.values()].some((mine) => mine.owner === keyOf(peer) && !vision.crosses(at(mine), at(token), walls))));
+    const sight = (peer) => [...jdr.tokens.values()].filter((t) => seen(t, peer)).map((t) => t.id).join();
+    const state = (withBg, peer, isMj = peer.id === room.creatorId) => ({
+      vision: Boolean(jdr.vision), walls: jdr.curtain && !isMj ? [] : walls,
+      t: "state", on: jdr.on, curtain: Boolean(jdr.curtain),
+      tokens: [...jdr.tokens.values()].filter((t) => seen(t, peer)).map(view),
+      players: [...room.peers.values()].map((p) => ({ id: p.id, name: p.name })),
+      ...(withBg ? { bg: jdr.curtain && !isMj ? { color: "", image: "" } : jdr.bg } : {}),
+    });
+    const broadcast = (withBg) => room.peers.forEach((p) => { p.jdrSeen = sight(p); io.to(socketOf(room, p.id)).emit("jdr", sheets(p)); io.to(socketOf(room, p.id)).emit("jdr", state(withBg, p)); });
+    const color = (value) => (/^#[0-9a-f]{6}$/i.test(value || "") ? value : "");
+    const picture = (value, max) => (typeof value === "string" && value.length <= max
+      && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : "");
+    const unit = (value, fallback) => (Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback);
+    // V36.36 : fiche (vie, inventaire, sorts, familier), visible du MJ et du seul joueur du personnage.
+    const cleanSheet = (s) => ({
+      hp: Number.isInteger(s?.hp) ? Math.max(-999, Math.min(9999, s.hp)) : 10,
+      max: Number.isInteger(s?.max) ? Math.max(1, Math.min(9999, s.max)) : 10,
+      ...Object.fromEntries(["items", "spells", "pet"].map((k) => [k, typeof s?.[k] === "string" ? s[k].slice(0, 1000) : ""])),
+    });
+    const sheets = (peer) => ({ t: "sheets", sheets: Object.fromEntries([...jdr.tokens.values()]
+      .filter((t) => peer.id === room.creatorId || t.owner === keyOf(peer)).map((t) => [t.id, t.sheet])) });
+    const create = (data) => {
+      const name = String(data.name || "").trim().slice(0, 24);
+      if (!name || jdr.tokens.size >= 40) return null;
+      const n = jdr.next++;
+      const id = `p${n}`;
+      const px = unit(data.x, 0.08 + ((n - 1) % 10) * 0.09), py = unit(data.y, 0.5);
+      const token = { id, name, x: px, y: py, angle: Number.isFinite(data.angle) ? ((Math.round(data.angle) % 360) + 360) % 360 : 0,
+        owner: "", ownerName: "", locked: data.locked === true, canMove: data.canMove !== false, canRotate: data.canRotate !== false,
+        range: Number.isInteger(data.range) && data.range >= 0 && data.range <= 20 ? data.range : 0, ax: px, ay: py,
+        hidden: data.hidden === true, img: picture(data.img, 40000), sheet: cleanSheet(data.sheet) };
+      jdr.tokens.set(id, token);
+      return token;
+    };
+    if (message.t === "sync") {
+      socket.emit("jdr", sheets(me));
+      socket.emit("jdr", state(true, me));
+      if (jdr.on) Object.values(jdr.videos || {}).forEach((video) => socket.emit("jdr", video));
+      if (jdr.on && jdr.ambience) socket.emit("jdr", jdr.ambience);
+      return;
+    }
+    if (message.t === "on" || message.t === "off") {
+      if (!mj) return;
+      jdr.on = message.t === "on";
+      jdr.ambience = null;
+      jdr.videos = {};
+      return broadcast(true);
+    }
+    if (!jdr.on) return;
+    const token = jdr.tokens.get(message.id);
+    // V36.35 : dés tirés par le serveur, ping et sons du MJ.
+    const everyone = (payload) => room.peers.forEach((p) => io.to(socketOf(room, p.id)).emit("jdr", payload));
+    if (message.t === "roll") {
+      const m = /^(\d{0,2})d(\d{1,4})([+-]\d{1,4})?$/.exec(String(message.dice || "").replace(/\s/g, "").toLowerCase());
+      const count = m && Number(m[1] || 1), faces = m && Number(m[2]);
+      if (!m || count < 1 || count > 20 || faces < 2 || faces > 1000) return;
+      const rolls = Array.from({ length: count }, () => randomInt(1, faces + 1));
+      const result = { t: "roll", name: me.name, dice: `${count}d${faces}${m[3] || ""}`, rolls,
+        total: rolls.reduce((sum, r) => sum + r, Number(m[3] || 0)), secret: mj && message.secret === true };
+      return result.secret ? socket.emit("jdr", result) : everyone(result);
+    }
+    if (message.t === "ping") {
+      if ((!mj && jdr.curtain) || !Number.isFinite(message.x) || !Number.isFinite(message.y)) return;
+      return everyone({ t: "ping", x: unit(message.x, 0), y: unit(message.y, 0), name: me.name });
+    }
+    if (message.t === "sheet") {
+      if (!token || !(mj || token.owner === keyOf(me))) return;
+      token.sheet = cleanSheet(message.sheet);
+      return room.peers.forEach((p) => io.to(socketOf(room, p.id)).emit("jdr", sheets(p)));
+    }
+    if (message.t === "video") {
+      if (!mj || !["ambience", "effect"].includes(message.slot)) return;
+      const video = { t: "video", slot: message.slot, video: /^[\w-]{11}$/.test(message.video || "") ? message.video : "", id: jdr.next++ };
+      jdr.videos = jdr.videos || {};
+      if (video.slot === "ambience") jdr.videos.ambience = video;
+      return everyone(video);
+    }
+    if (message.t === "sound") {
+      if (!mj) return;
+      if (!message.data) jdr.videos = {};
+      const data = typeof message.data === "string" && message.data.length <= 2000000
+        && /^data:audio\/[\w.-]+;base64,[A-Za-z0-9+/=]+$/.test(message.data) ? message.data : "";
+      const sound = { t: "sound", data, loop: Boolean(data) && message.loop === true, id: jdr.next++ };
+      // Seule une ambiance en boucle est gardée pour les arrivants ; un bruitage ne la remplace pas.
+      if (sound.loop || !data) jdr.ambience = data ? sound : null;
+      return everyone(sound);
+    }
+    if (message.t === "move" || message.t === "turn") {
+      if (!token || !seen(token, me)) return;
+      const move = message.t === "move";
+      const allowed = mj || (token.owner === keyOf(me) && !token.locked && (move ? token.canMove : token.canRotate));
+      const values = move ? [message.x, message.y] : [message.angle];
+      // Refusé : le demandeur reçoit la vraie position et son pion revient à sa place.
+      if (!allowed || !values.every(Number.isFinite)) return socket.emit("jdr", { t: "token", token: view(token) });
+      if (move) {
+        let x = Math.max(0, Math.min(1, message.x)), y = Math.max(0, Math.min(1, message.y));
+        // V36.31 : un joueur reste dans la portée du tour (cases de 80 px sur le plateau 1600×900) ; le MJ passe outre.
+        if (mj) { token.ax = x; token.ay = y; }
+        else if (token.range) {
+          const dx = (x - token.ax) * 1600, dy = (y - token.ay) * 900, far = Math.hypot(dx, dy), max = token.range * 80;
+          if (far > max) { x = token.ax + (dx * max) / far / 1600; y = token.ay + (dy * max) / far / 900; }
+        }
+        // V36.34 : un joueur ne traverse ni mur ni porte fermée.
+        if (!mj && vision.crosses(at(token), at({ x, y }), walls)) return socket.emit("jdr", { t: "token", token: view(token) });
+        const clamped = x !== message.x || y !== message.y;
+        token.x = x;
+        token.y = y;
+        if (clamped) socket.emit("jdr", { t: "token", token: view(token) });
+      } else token.angle = ((Math.round(message.angle) % 360) + 360) % 360;
+      room.peers.forEach((p) => {
+        const now = sight(p);
+        if (now !== p.jdrSeen) { p.jdrSeen = now; return io.to(socketOf(room, p.id)).emit("jdr", state(false, p)); }
+        if (p.id !== peerId && seen(token, p)) io.to(socketOf(room, p.id)).emit("jdr", { t: "token", token: view(token) });
+      });
+      return;
+    }
+    if (!mj) return;
+    if (message.t === "vision") { jdr.vision = message.on === true; return broadcast(); }
+    if (message.t === "walls") { jdr.walls = vision.clean(message.walls); return broadcast(); }
+    if (message.t === "add") { if (create(message)) broadcast(); return; }
+    if (message.t === "curtain") { jdr.curtain = message.on === true; return broadcast(true); }
+    // Appel d'une scène de la réserve du MJ : elle remplace le plateau.
+    if (message.t === "load") {
+      if (!Array.isArray(message.tokens)) return;
+      const kept = new Map([...jdr.tokens.values()].map((t) => [t.name, t.sheet]));
+      jdr.tokens.clear();
+      message.tokens.slice(0, 40).forEach((data) => {
+        const made = data && typeof data === "object" && create(data);
+        const peer = made && data.ownerName && [...room.peers.values()].find((p) => p.name === data.ownerName);
+        if (made && kept.has(made.name)) made.sheet = kept.get(made.name);
+        if (made) made.ownerName = String(data.ownerName || "").slice(0, 40);
+        if (peer) made.owner = keyOf(peer);
+      });
+      jdr.walls = vision.clean(message.walls);
+      jdr.bg = { color: color(message.bg?.color), image: picture(message.bg?.image, 2000000) };
+      return broadcast(true);
+    }
+    // Nouveau tour : la portée repart de la position actuelle de chacun.
+    if (message.t === "turns") { jdr.tokens.forEach((t) => { t.ax = t.x; t.ay = t.y; }); return broadcast(); }
+    if (message.t === "del") { if (jdr.tokens.delete(message.id)) broadcast(); return; }
+    if (message.t === "set") {
+      if (!token) return;
+      for (const field of ["locked", "canMove", "canRotate", "hidden"]) if (typeof message[field] === "boolean") token[field] = message[field];
+      if (Number.isInteger(message.range) && message.range >= 0 && message.range <= 20) {
+        token.range = message.range;
+        token.ax = token.x;
+        token.ay = token.y;
+      }
+      if (typeof message.owner === "string") {
+        const peer = room.peers.get(message.owner);
+        token.owner = peer ? keyOf(peer) : "";
+        token.ownerName = peer ? peer.name : "";
+      }
+      return broadcast();
+    }
+    if (message.t === "bg") {
+      jdr.bg = { color: color(message.color), image: picture(message.image, 2000000) };
+      broadcast(true);
+    }
   });
 
   // V35.35 : objets du bac à sable de la scène (traits et images), gardés tant que la salle existe.

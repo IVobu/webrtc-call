@@ -1,0 +1,9 @@
+Archives de la todo (déjà fait ou retiré)
+
+Limiteur réseau et limiteur CPU (demande du 25 octobre 2026, session 7b) : RETIRÉS en session 13. Seul le mode éco autonome reste (Réglages > Affichage) ; voir docs/ETAT-ET-SUITE.md section 9
+
+Profil automatique (demande du 25 octobre 2026, session 9) : fait, voir docs/ETAT-ET-SUITE.md section « Session 9 »
+
+Session 28 (30 octobre 2026) : volume du spectateur conservé, boutons PiP/Réorganiser au-dessus (réglable), couleurs automatiques éloignées, création de salle jamais muette, surveillance du tunnel (1033/1016) : fait, voir docs/ETAT-ET-SUITE.md « Session 28 »
+
+Session 31 (5-6 novembre 2026) : tests `media-features`, `room-reconnect`, `eco-profile` et `session13` corrigés, `scripts/audio-e2e.js` adapté (code de salle masqué, pseudo du chat), documentation mise à jour. `npm test` = 26 suites au vert ; `npm run verify` et `npm run test:audio` passent. Voir docs/ETAT-ET-SUITE.md « Session 31 ».

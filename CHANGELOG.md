@@ -1,10 +1,100 @@
 # CHANGELOG — Webrtc
 
-## V36.21 — 1 janvier 2027
-- Modifié : `.gitignore` (exclusions des sorties de construction d'exe), `AGENTS.md`, `README.md` (dépôt public `IVobu/webrtc-call`, mises à jour GitHub, règle « tout exe créé est relié au dépôt par défaut »), `desktop/main.js` (le contrôle de mise à jour lit aussi `resources/server/update.json` dès le premier lancement), `desktop/package.json` (version 36.21.0), `package.json`, `package-lock.json` (version 36.21.0 et script `build:exe`), `update.json` (dépôt `https://github.com/IVobu/webrtc-call`), `scripts/manifest.js` (le dossier `release/` des exes est ignoré par le manifeste), `CHANGELOG.md`, `docs/fichiers.json`.
-- Ajouté : `scripts/build-exe.js` (construit `release/Webrtc_Call.exe` avec serveur, `cloudflared.exe` et `update.json` relié au dépôt par défaut), `.github/workflows/release-exe.yml` (construit et publie l'exe sur tag `v*`), `.gitattributes` (préserve les fins de ligne des fichiers).
+## V36.36 — 2 janvier 2027
+- Modifié : `server.js`, `public/jdr.js`, `public/jdr.css` (menu de dés, deux lecteurs YouTube, fiches de personnage), `tests/v36-30.test.js`, `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun. Supprimé : aucun.
+- Dépôt public : conservation de l'outillage de livraison (`scripts/build-exe.js` mis à jour pour `obs-names.js`, `.github/workflows/release-exe.yml`, `.gitattributes`, `.gitignore` qui suit désormais `WebRTC_Call_Lanceur.exe`, `scripts/manifest.js` qui ignore `release/`, `README.md` et `AGENTS.md` fusionnés avec les consignes du dépôt) ; l'exe reste relié par défaut à `IVobu/webrtc-call`.
+- Non testé : lecture YouTube réelle, interface à plusieurs, exe sous Windows.
+
+## V36.35 — 2 janvier 2027
+- Modifié : `server.js`, `public/jdr.js`, `public/jdr.css` (dés, ping, banque de sons), `tests/v36-30.test.js`, `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun. Supprimé : aucun.
+- Non testé : écoute réelle des sons à plusieurs, exe sous Windows.
+
+## V36.34 — 1 janvier 2027
+- Modifié : `desktop/updater.js`, `desktop/main.js` (relance automatique après mise à jour), `server.js`, `public/jdr.js`, `public/jdr.css`, `public/index.html` (murs, portes, vision par personnage) ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `public/jdr-vision.js`, `tests/v36-34.test.js`.
+- Modifié aussi : `tests/v36-30.test.js`.
+- Supprimé : aucun.
+- Non testé : relance sous Windows, vision à deux vrais ordinateurs.
+
+## V36.33 — 1 janvier 2027
+- Modifié : `desktop/updater.js` (dépôt `IVobu/webrtc-call` par défaut dans l'exe), `update.js` (mise à jour seulement si la version est strictement plus récente), `update.json` (même dépôt pour le lanceur), `tests/v35-48.test.js` ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `tests/v36-33.test.js`.
+- Supprimé : aucun.
+- Non testé : exe sous Windows, remplacement réel de l'exe par une release plus récente.
+
+## V36.32 — 1 janvier 2027
+- Modifié : `server.js`, `public/jdr.js`, `public/jdr.css` (réserve privée du MJ : scènes et images, export et import ; personnages cachés ; rideau), `tests/v36-30.test.js` ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun fichier.
+- Supprimé : aucun.
+- Non testé : deux vrais ordinateurs, exe sous Windows, export et import de la réserve, grandes cartes. Testé dans Chromium avec un MJ et un joueur.
+
+## V36.31 — 1 janvier 2027
+- Modifié : `server.js`, `public/jdr.js`, `public/jdr.css` (portée de mouvement en cases, « Nouveau tour », boutons de partage masqués sous le JDR), `tests/v36-30.test.js`, `docs/New_MAJ_TODO.txt` ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun.
+- Supprimé : aucun.
+- Non testé : deux vrais ordinateurs, téléphone, exe sous Windows. Testé dans Chromium avec un MJ et un joueur.
+
+## V36.30 — 1 janvier 2027
+- Modifié : `server.js` (droits du mode JDR), `public/index.html`, `docs/New_MAJ_TODO.txt` ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `public/jdr.js`, `public/jdr.css` (mode JDR séparé du mode scène : personnages, joueur lié, verrou, droits de déplacement et d'orientation, carte, zoom), `tests/v36-30.test.js`.
+- Supprimé : aucun.
+- Non testé : deux vrais ordinateurs, téléphone, carte image, exe sous Windows. Testé dans Chromium avec un MJ et un joueur.
+
+## V36.29 — 1 janvier 2027
+- Modifié : `public/noise-learn.js` (un bruit appris qui démarre pendant qu'on parle est reconnu), `tests/v36-28.test.js` ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun.
+- Supprimé : aucun.
+- Non testé : vrai micro, vrais bruits, exe sous Windows (construit sous Linux).
+
+## V36.28 — 1 janvier 2027
+- Modifié : `public/noise-learn.js` (les bruits appris sont retirés fréquence par fréquence au lieu de couper tout le micro), `public/noise-learn-ui.js` (texte d'aide) ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `tests/v36-28.test.js`.
 - Supprimé : aucun fichier.
-- Non testé : mise à jour automatique réelle d'un exe vers une release plus récente, workflow GitHub Actions sur un tag.
+- Non testé : vrai micro, vrais bruits, navigateur, deux participants. Testé avec des signaux synthétiques. Limite : un bruit qui démarre pendant que l'on parle peut ne pas être reconnu.
+
+## V36.27 — 1 janvier 2027
+- Modifié : `public/mic-filters.js`, `public/index.html`, `public/style.css`, `docs/New_MAJ_TODO.txt` ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `public/noise-learn.js`, `public/noise-learn-ui.js` (« Mes bruits à ignorer » dans Réglages > Filtres du microphone), `tests/v36-27.test.js`, `WebRTC_Call_Lanceur.exe` (lance `Lancer WebRTC.vbs`), `scripts/lanceur-exe/l.s`, `scripts/lanceur-exe/build.py` (sources de cet EXE).
+- Supprimé : aucun fichier.
+- Non testé : l'EXE sous Windows (essayé sous Linux avec de fausses API Windows), vrai micro, vrais bruits, deux participants, exe Electron (`Construire exe.bat`). Filtre testé dans Chromium avec un faux micro.
+
+## V36.26 — 1 janvier 2027
+- Modifié : `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `Construire exe.bat` (construit `dist/Webrtc_Call.exe` en un double-clic sous Windows).
+- Supprimé : aucun fichier.
+- Non testé : exécution sous Windows.
+
+## V36.25 — 1 janvier 2027
+- Modifié : `public/client.js` (envoie la clé OBS au script après l'arrivée dans la salle, puis toutes les 15 s), `public/index.html` (bouton « Script OBS »), `docs/New_MAJ_TODO.txt` ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `public/obs/webrtc-liens.lua` (script OBS : met à jour l'adresse des sources navigateur sans lanceur ni réimport).
+- Supprimé : aucun fichier.
+- Non testé : OBS, Windows (partie réseau du script), demande d'autorisation du navigateur, exe. Testé sous Linux avec un faux OBS et de vrais sockets ; envoi de la clé testé dans Chromium avec un faux récepteur, contrôle d'accès au réseau local désactivé.
+
+## V36.24 — 1 janvier 2027
+- Modifié : `public/scene.js` (cadre 1600×900 mis à l'échelle, molette autour de la zone, clic milieu, image de fond entière), `public/style.css`, `public/client.js` (glisser et redimensionner à l'échelle), `public/whiteboard.js` (bouton du mode fenêtre à droite), `docs/New_MAJ_TODO.txt` ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `docs/TODO-ARCHIVES.txt`.
+- Supprimé : aucun fichier.
+- Non testé : navigateur réel, OBS, exe sous Windows.
+
+## V36.23 — 1 janvier 2027
+- Modifié : `public/client.js` (mono imposé au micro quand le correspondant réclame la stéréo, cas de Firefox), `public/mic-filters.js` (sortie des filtres en mono) ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `tests/v36-23.test.js`.
+- Supprimé : aucun fichier.
+- Non testé : écoute réelle sous Firefox, exe sous Windows.
+
+## V36.22 — 1 janvier 2027
+- Modifié : `public/whiteboard.js` (la poubelle n'efface que mes dessins), `public/scene.js` (scène affichée en entier à l'activation ; mise en page de chacun rétablie à l'arrêt), `docs/New_MAJ_TODO.txt` (plugin OBS) ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun fichier.
+- Supprimé : aucun fichier.
+- Non testé : navigateur réel à deux participants, OBS, exe sous Windows. Les dessins faits avant cette version n'ont pas d'auteur : la poubelle les laisse (gomme ou sélection).
+
+## V36.21 — 1 janvier 2027
+- Modifié : `server.js` (clé OBS liée au pseudo, déplacement d'Amé rétabli), `public/client.js` (adopte la clé, micro en mono, glisser d'Amé) ; `tests/session30.test.js`, `tests/obs-drag.test.js` (attentes adaptées) ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `obs-names.js`, `tests/v36-21.test.js`.
+- Supprimé : aucun fichier.
+- Non testé : OBS, glisser réel dans un navigateur, micro de l'interface audio, exe sous Windows.
 
 ## V36.20 — 1 janvier 2027
 - Modifié : `docs/New_MAJ_TODO.txt` (précisions sur le mode JDR) ; `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
