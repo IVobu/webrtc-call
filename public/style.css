@@ -3666,3 +3666,18 @@ body.scene-off .chroma-toggle-btn { display: none !important; }
 .noise-learn { display: grid; gap: 6px; margin-top: 10px; }
 .noise-learn-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .noise-learn p { margin: 0; font-size: 12px; opacity: .75; }
+.watch-btn { right: 50px; }
+.watch-panel { position: fixed; right: 16px; bottom: 16px; z-index: 12002; display: flex; flex-direction: column; gap: 6px; width: 440px; height: 560px; min-width: 300px; min-height: 320px; max-width: 100vw; max-height: 100vh; resize: both; overflow: hidden; padding: 8px; background: #16213e; color: #eef; border: 1px solid #2b4265; border-radius: 10px; }
+.watch-panel[hidden] { display: none; }
+.watch-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.watch-row button, .watch-row input, .watch-row select { width: auto; margin: 0; padding: 4px 8px; }
+.watch-row input { flex: 1; min-width: 0; }
+.watch-row select { max-width: 130px; }
+.watch-head { justify-content: space-between; cursor: move; touch-action: none; }
+.watch-screen { flex: 1; min-height: 200px; }
+.watch-panel p { margin: 0; }
+.watch-queue { max-height: 150px; overflow-y: auto; margin: 0; padding-left: 22px; }
+.watch-queue li { cursor: grab; }
+.watch-queue button { width: auto; margin: 0 2px 2px 0; padding: 2px 7px; }
+.watch-queue button:first-child { max-width: 270px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: bottom; }
+.watch-queue [aria-current] button:first-child { color: #ffd400; }

@@ -1,9 +1,24 @@
 # CHANGELOG — Webrtc
 
+## V36.39 — 2 janvier 2027
+- Modifié : `server.js`, `public/watch.js`, `public/style.css` (liste de lecture commune), `tests/v36-30.test.js`, `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun. Supprimé : aucun.
+- Dépôt public : fusion avec l'outillage du dépôt (`scripts/build-exe.js`, `.github/workflows/release-exe.yml`, `.gitattributes`, `.gitignore`, `scripts/manifest.js` avec `release` ignoré, `electronDist` dans `desktop/package.json`, `README.md` et `AGENTS.md`) ; l'exe reste relié par défaut à `IVobu/webrtc-call`.
+- Non testé : enchaînement YouTube réel, titres des vidéos en ligne, exe sous Windows.
+
+## V36.38 — 2 janvier 2027
+- Modifié : `server.js`, `public/index.html`, `public/style.css` (YouTube partagé avec playlists), `tests/v36-30.test.js`, `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : `public/watch.js`. Supprimé : aucun.
+- Non testé : lecture et synchronisation YouTube réelles, exe sous Windows.
+
+## V36.37 — 2 janvier 2027
+- Modifié : `server.js`, `public/jdr.js`, `public/jdr.css` (inventaire en liste, dons d'objets, initiative, barres de vie), `tests/v36-30.test.js`, `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
+- Ajouté : aucun. Supprimé : aucun.
+- Non testé : interface à plusieurs, exe sous Windows.
+
 ## V36.36 — 2 janvier 2027
 - Modifié : `server.js`, `public/jdr.js`, `public/jdr.css` (menu de dés, deux lecteurs YouTube, fiches de personnage), `tests/v36-30.test.js`, `package.json`, `package-lock.json`, `desktop/package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/fichiers.json`.
 - Ajouté : aucun. Supprimé : aucun.
-- Dépôt public : conservation de l'outillage de livraison (`scripts/build-exe.js` mis à jour pour `obs-names.js`, `.github/workflows/release-exe.yml`, `.gitattributes`, `.gitignore` qui suit désormais `WebRTC_Call_Lanceur.exe`, `scripts/manifest.js` qui ignore `release/`, `README.md` et `AGENTS.md` fusionnés avec les consignes du dépôt) ; l'exe reste relié par défaut à `IVobu/webrtc-call`.
 - Non testé : lecture YouTube réelle, interface à plusieurs, exe sous Windows.
 
 ## V36.35 — 2 janvier 2027

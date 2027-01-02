@@ -60,3 +60,6 @@ body.jdr-visible .share-pip-btn, body.jdr-visible .share-window-btn, body.jdr-vi
 .jdr-video { width: 100%; height: 200px; border: 0; }
 .jdr-card label { display: grid; gap: 2px; margin-top: 6px; }
 .jdr-card textarea { resize: vertical; }
+.jdr-hp { position: absolute; left: 10%; top: -20px; width: 80%; height: 16px; pointer-events: none; }
+.jdr-hp[hidden] { display: none; }
+.jdr-order [aria-current] { font-weight: 700; color: #ffd400; }

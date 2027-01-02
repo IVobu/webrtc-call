@@ -1056,6 +1056,62 @@ io.on("connection", (socket) => {
   });
 
   // V35.32 : scène partagée. Seul le créateur l'active ; chacun peut déplacer les tuiles.
+  // V36.38 : YouTube partagé. Le verrou de l'hôte (mode scène) réserve aussi les commandes.
+  socket.on("watch", (message) => {
+    const room = currentRoom && rooms.get(currentRoom);
+    if (!room || !message || !room.peers.has(peerId)) return;
+    const state = () => {
+      const w = room.watch;
+      if (!w) return { t: "state" };
+      const { at, ...rest } = w;
+      return { ...rest, time: w.time + (w.playing ? (Date.now() - at) / 1000 : 0) };
+    };
+    // V36.39 : liste de lecture commune, modifiable et réordonnable.
+    const queue = room.queue || (room.queue = []);
+    const sendQueue = (to) => to.emit("watch-queue", queue);
+    const play = (item) => {
+      room.watch = { video: item.video, list: "", index: 0, time: 0, playing: true, at: Date.now(), uid: item.uid };
+      io.to(currentRoom).emit("watch", state());
+    };
+    if (message.t === "sync" || (room.scene?.locked && room.creatorId !== peerId)) { sendQueue(socket); return socket.emit("watch", state()); }
+    if (message.t === "add") {
+      for (const video of (Array.isArray(message.videos) ? message.videos : []).slice(0, 50)) {
+        if (queue.length >= 50 || typeof video !== "string" || !/^[\w-]{11}$/.test(video)) continue;
+        const item = { uid: (room.queueNext = (room.queueNext || 0) + 1), video, title: "Vidéo " + video };
+        queue.push(item);
+        // Le titre arrive ensuite ; sans réseau, l'identifiant reste affiché.
+        fetch("https://www.youtube.com/oembed?format=json&url=https://youtu.be/" + video, { signal: AbortSignal.timeout(4000) })
+          .then((r) => r.json()).then((data) => { item.title = String(data.title || item.title).slice(0, 100); sendQueue(io.to(currentRoom)); })
+          .catch(() => {});
+      }
+      return sendQueue(io.to(currentRoom));
+    }
+    const at = queue.findIndex((item) => item.uid === message.uid);
+    if (message.t === "move" || message.t === "remove") {
+      if (at < 0) return;
+      const [item] = queue.splice(at, 1);
+      if (message.t === "move" && Number.isInteger(message.to)) queue.splice(Math.max(0, Math.min(queue.length, message.to)), 0, item);
+      return sendQueue(io.to(currentRoom));
+    }
+    if (message.t === "play") { if (at >= 0) play(queue[at]); return; }
+    if (message.t === "ended") {
+      if (!room.watch || room.watch.video !== message.video) return; // déjà passé à la suivante
+      const next = queue[queue.findIndex((item) => item.uid === room.watch.uid) + 1];
+      if (next) play(next);
+      return;
+    }
+    if (message.t === "stop") room.watch = null;
+    else if (message.t === "set") {
+      const video = /^[\w-]{11}$/.test(message.video || "") ? message.video : "";
+      const list = /^[\w-]{10,64}$/.test(message.list || "") ? message.list : "";
+      if (!video && !list) return;
+      const uid = video && room.watch?.video === video ? room.watch.uid : undefined;
+      room.watch = { ...(uid ? { uid } : {}), video, list, index: Number.isInteger(message.index) && message.index >= 0 && message.index < 5000 ? message.index : 0,
+        time: Number.isFinite(message.time) && message.time >= 0 ? message.time : 0, playing: message.playing === true, at: Date.now() };
+    } else return;
+    socket.to(currentRoom).emit("watch", state());
+  });
+
   socket.on("scene", (message) => {
     const room = currentRoom && rooms.get(currentRoom);
     if (!room || !message || process.env.SCENE_MODE === "0") return;
@@ -1137,6 +1193,8 @@ io.on("connection", (socket) => {
       || [...jdr.tokens.values()].some((mine) => mine.owner === keyOf(peer) && !vision.crosses(at(mine), at(token), walls))));
     const sight = (peer) => [...jdr.tokens.values()].filter((t) => seen(t, peer)).map((t) => t.id).join();
     const state = (withBg, peer, isMj = peer.id === room.creatorId) => ({
+      order: (jdr.order || []).map((o, i) => ({ ...o, current: i === jdr.turn, token: jdr.tokens.get(o.id) }))
+        .filter((o) => o.token && seen(o.token, peer)).map(({ token: t, ...o }) => ({ ...o, name: t.name })),
       vision: Boolean(jdr.vision), walls: jdr.curtain && !isMj ? [] : walls,
       t: "state", on: jdr.on, curtain: Boolean(jdr.curtain),
       tokens: [...jdr.tokens.values()].filter((t) => seen(t, peer)).map(view),
@@ -1152,7 +1210,11 @@ io.on("connection", (socket) => {
     const cleanSheet = (s) => ({
       hp: Number.isInteger(s?.hp) ? Math.max(-999, Math.min(9999, s.hp)) : 10,
       max: Number.isInteger(s?.max) ? Math.max(1, Math.min(9999, s.max)) : 10,
-      ...Object.fromEntries(["items", "spells", "pet"].map((k) => [k, typeof s?.[k] === "string" ? s[k].slice(0, 1000) : ""])),
+      // V36.37 : inventaire en liste ; l'ancien texte libre est repris ligne par ligne.
+      items: (Array.isArray(s?.items) ? s.items : typeof s?.items === "string" ? s.items.split("\n").map((name) => ({ name, qty: 1 })) : [])
+        .map((i) => ({ name: String(i?.name || "").trim().slice(0, 60), qty: Number.isInteger(i?.qty) ? Math.max(1, Math.min(999, i.qty)) : 1 }))
+        .filter((i) => i.name).slice(0, 50),
+      ...Object.fromEntries(["spells", "pet"].map((k) => [k, typeof s?.[k] === "string" ? s[k].slice(0, 1000) : ""])),
     });
     const sheets = (peer) => ({ t: "sheets", sheets: Object.fromEntries([...jdr.tokens.values()]
       .filter((t) => peer.id === room.creatorId || t.owner === keyOf(peer)).map((t) => [t.id, t.sheet])) });
@@ -1204,6 +1266,29 @@ io.on("connection", (socket) => {
       if (!token || !(mj || token.owner === keyOf(me))) return;
       token.sheet = cleanSheet(message.sheet);
       return room.peers.forEach((p) => io.to(socketOf(room, p.id)).emit("jdr", sheets(p)));
+    }
+    if (message.t === "give") {
+      const to = jdr.tokens.get(message.to), item = token?.sheet.items[message.index];
+      if (!item || !to || to === token || !(mj || (token.owner === keyOf(me) && seen(to, me)))) return;
+      const same = to.sheet.items.find((i) => i.name === item.name);
+      if (same ? same.qty >= 999 : to.sheet.items.length >= 50) return;
+      if (same) same.qty++; else to.sheet.items.push({ name: item.name, qty: 1 });
+      if (--item.qty < 1) token.sheet.items.splice(message.index, 1);
+      return room.peers.forEach((p) => io.to(socketOf(room, p.id)).emit("jdr", sheets(p)));
+    }
+    if (message.t === "init") {
+      if (!mj) return;
+      if (message.action === "next") {
+        jdr.order = (jdr.order || []).filter((o, i) => { const kept = jdr.tokens.has(o.id); if (!kept && i <= jdr.turn) jdr.turn--; return kept; });
+        if (!jdr.order.length) return broadcast();
+        jdr.turn = (jdr.turn + 1) % jdr.order.length;
+        const active = jdr.tokens.get(jdr.order[jdr.turn].id);
+        active.ax = active.x; active.ay = active.y; // sa portée repart d'ici
+      } else {
+        jdr.order = message.action === "roll" ? [...jdr.tokens.keys()].map((id) => ({ id, score: randomInt(1, 21) })).sort((a, b) => b.score - a.score) : [];
+        jdr.turn = 0;
+      }
+      return broadcast();
     }
     if (message.t === "video") {
       if (!mj || !["ambience", "effect"].includes(message.slot)) return;
@@ -1261,6 +1346,7 @@ io.on("connection", (socket) => {
       if (!Array.isArray(message.tokens)) return;
       const kept = new Map([...jdr.tokens.values()].map((t) => [t.name, t.sheet]));
       jdr.tokens.clear();
+      jdr.order = [];
       message.tokens.slice(0, 40).forEach((data) => {
         const made = data && typeof data === "object" && create(data);
         const peer = made && data.ownerName && [...room.peers.values()].find((p) => p.name === data.ownerName);

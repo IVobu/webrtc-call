@@ -504,13 +504,14 @@
   const sheetBox = make("div", {}, side);
   list.after(sheetBox);
   function drawSheets() {
+    drawBars();
     if (sheetBox.contains(document.activeElement) && document.activeElement.matches("input, textarea")) return;
     sheetBox.replaceChildren();
     for (const [id, sheet] of Object.entries(sheets)) {
       const fold = make("details", { className: "jdr-card", open: opened.has(id) }, sheetBox);
       fold.addEventListener("toggle", () => (fold.open ? opened.add(id) : opened.delete(id)));
       make("summary", { textContent: `Fiche de ${tokens.get(id)?.name || "?"} : ${sheet.hp}/${sheet.max} PV` }, fold);
-      for (const [key, label] of [["hp", "Points de vie"], ["max", "Vie maximale"], ["items", "Inventaire"], ["spells", "Sorts"], ["pet", "Familier"]]) {
+      for (const [key, label] of [["hp", "Points de vie"], ["max", "Vie maximale"], ["spells", "Sorts"], ["pet", "Familier"]]) {
         const number = key === "hp" || key === "max";
         const field = make(number ? "input" : "textarea", number ? { type: "number" } : { rows: 3, maxLength: 1000 }, make("label", { textContent: label }, fold));
         field.value = sheet[key];
@@ -519,7 +520,52 @@
           send({ t: "sheet", id, sheet });
         });
       }
+      const update = () => { send({ t: "sheet", id, sheet }); drawSheets(); };
+      make("strong", { textContent: "Inventaire" }, fold);
+      sheet.items.forEach((item, index) => {
+        const row = make("div", { className: "jdr-row" }, fold);
+        make("span", { textContent: `${item.name} × ${item.qty}` }, row);
+        button("−", row, () => { if (--item.qty < 1) sheet.items.splice(index, 1); update(); }).title = "Retirer un";
+        button("+", row, () => { item.qty++; update(); }).title = "Ajouter un";
+        const give = make("select", {}, row);
+        give.setAttribute("aria-label", "Donner " + item.name);
+        make("option", { value: "", textContent: "Donner à…" }, give);
+        tokens.forEach((t) => { if (t.id !== id) make("option", { value: t.id, textContent: t.name }, give); });
+        give.addEventListener("change", () => { give.blur(); send({ t: "give", id, index, to: give.value }); });
+      });
+      const object = make("input", { type: "text", maxLength: 60, placeholder: "Nouvel objet, puis Entrée" }, fold);
+      object.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || !object.value.trim()) return;
+        sheet.items.push({ name: object.value.trim(), qty: 1 });
+        object.blur();
+        update();
+      });
     }
+  }
+  // Barres de vie (MJ : toutes ; joueur : la sienne) et ordre d'initiative.
+  function drawBars() {
+    nodes.forEach((node, id) => {
+      const sheet = sheets[id];
+      node.bar = node.bar || make("meter", { className: "jdr-hp", min: 0 }, node.root);
+      node.bar.hidden = !sheet;
+      if (!sheet) return;
+      Object.assign(node.bar, { max: sheet.max, low: sheet.max * 0.3, high: sheet.max * 0.6, optimum: sheet.max, value: sheet.hp });
+      node.bar.title = `${sheet.hp}/${sheet.max} PV`;
+    });
+  }
+  const fight = make("div", {}, side);
+  list.before(fight);
+  const fightList = make("ol", { className: "jdr-order" }, fight);
+  const fightRow = make("div", { className: "jdr-row" }, fight);
+  const fightButtons = [["roll", "Lancer l'initiative"], ["next", "Tour suivant"], ["stop", "Fin du combat"]]
+    .map(([action, label]) => button(label, fightRow, () => send({ t: "init", action })));
+  function drawOrder(order) {
+    fightList.replaceChildren();
+    order.forEach((o) => {
+      const line = make("li", { textContent: `${o.name} (${o.score})` }, fightList);
+      if (o.current) line.setAttribute("aria-current", "step");
+    });
+    fightButtons.forEach((b, i) => { b.hidden = !isRoomCreator() || (i > 0 && !order.length); });
   }
   sheetBox.addEventListener("focusout", () => setTimeout(drawSheets));
 
@@ -534,7 +580,7 @@
     if (message?.t === "sound") playSound(message);
     if (message?.t === "video") showVideo(message.slot, message.video, message.id);
     if (message?.t === "sheets") { sheets = message.sheets; drawSheets(); }
-    if (message?.t === "state") { secretButton.hidden = !isRoomCreator(); if (!message.on) stopSounds(); setTimeout(drawSheets); }
+    if (message?.t === "state") { secretButton.hidden = !isRoomCreator(); if (!message.on) stopSounds(); drawOrder(message.order); setTimeout(drawSheets); }
     if (message?.t === "ping") {
       const mark = make("div", { className: "jdr-ping", textContent: message.name }, board);
       Object.assign(mark.style, { left: message.x * 1600 + "px", top: message.y * 900 + "px" });

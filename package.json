@@ -1,6 +1,6 @@
 {
   "name": "webrtc-call",
-  "version": "36.36.0",
+  "version": "36.39.0",
   "description": "Application d'appel P2P WebRTC avec partage d'ecran",
   "main": "server.js",
   "scripts": {

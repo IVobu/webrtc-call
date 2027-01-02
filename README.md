@@ -1,6 +1,6 @@
-# Webrtc V36.36
+# Webrtc V36.39
 
-Version courante : **V36.36** (voir `CHANGELOG.md` : chaque modification, même minime, y est notée avec ses fichiers).
+Version courante : **V36.39** (voir `CHANGELOG.md` : chaque modification, même minime, y est notée avec ses fichiers).
 
 Application d'appel audio/vidéo P2P avec partage d'écran, auto-hébergée sur ta machine.
 
@@ -57,7 +57,7 @@ Le test est headless par défaut (`HEADFUL=1` pour afficher le navigateur). Il n
 
 - **Mise à jour du dossier / du site** : `update.json` à la racine pointe vers `https://github.com/IVobu/webrtc-call`. Au lancement du lanceur Windows, `update.js` compare le dernier commit de `master` et remplace les fichiers uniquement si la version distante est strictement plus récente.
 - **Application Windows (`Webrtc_Call.exe`)** : `npm run build:exe` construit l'exe portable avec le serveur (dont `obs-names.js`), `cloudflared.exe` et un `update.json` qui relie l'exe au dépôt par défaut (`IVobu/webrtc-call`). `Construire exe.bat` reconstruit aussi `dist\Webrtc_Call.exe` (relié au même dépôt par `DEFAULT_REPO` dans `desktop/updater.js`). Au lancement, l'exe vérifie la dernière release GitHub (`Webrtc_Call.exe`), se met à jour si elle est strictement plus récente, puis relance automatiquement la nouvelle version. Tout exe livré reste relié par défaut au dépôt.
-- **Publier une version** : pousser sur `master`, puis pousser un tag `v<version>` (ex. `v36.37.0`). Le workflow `.github/workflows/release-exe.yml` construit et publie la release GitHub avec l'asset `Webrtc_Call.exe`.
+- **Publier une version** : pousser sur `master`, puis pousser un tag `v<version>` (ex. `v36.40.0`). Le workflow `.github/workflows/release-exe.yml` construit et publie la release GitHub avec l'asset `Webrtc_Call.exe`.
 
 ## Architecture
 
